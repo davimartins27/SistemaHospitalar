@@ -1,0 +1,154 @@
+@baseUrl = http://localhost:8080
+
+### 1. Cadastrar paciente
+POST {{baseUrl}}/pacientes
+Content-Type: application/json
+
+{
+  "nome": "Mariana Souza",
+  "cpf": "123.456.789-00",
+  "dataNascimento": "1995-05-10",
+  "telefone": "(31) 99999-0000",
+  "endereco": "Rua Central, 100",
+  "email": "mariana@email.com"
+}
+
+### 2. Cadastrar Médico Clínico Geral
+POST {{baseUrl}}/profissionais
+Content-Type: application/json
+
+{
+  "categoria": "CLINICO_GERAL",
+  "nome": "Dr. Lucas Vieira",
+  "registroProfissional": "CRM10001",
+  "telefone": "(31) 98888-7777",
+  "email": "lucas@hospital.com"
+}
+
+### 3. Cadastrar Médico Especialista
+POST {{baseUrl}}/profissionais
+Content-Type: application/json
+
+{
+  "categoria": "ESPECIALISTA",
+  "nome": "Dra. Ana Costa",
+  "registroProfissional": "CRM10002",
+  "telefone": "(31) 98888-6666",
+  "email": "ana@hospital.com",
+  "especialidade": "Cardiologia"
+}
+
+### 4. Cadastrar Cirurgião
+POST {{baseUrl}}/profissionais
+Content-Type: application/json
+
+{
+  "categoria": "CIRURGIAO",
+  "nome": "Dr. Rafael Lima",
+  "registroProfissional": "CRM10003",
+  "telefone": "(31) 98888-5555",
+  "email": "rafael@hospital.com",
+  "areaAtuacaoCirurgica": "Cirurgia Geral",
+  "informacoesAtuacaoCirurgica": "Cirurgias por videolaparoscopia"
+}
+
+### 5. Buscar profissionais disponíveis por especialidade
+GET {{baseUrl}}/profissionais/especialidade/Cardiologia
+
+### 6. Registrar encaminhamento feito pelo Clínico Geral (ID 1)
+POST {{baseUrl}}/profissionais/1/encaminhamentos
+Content-Type: application/json
+
+{
+  "pacienteId": 1,
+  "especialidadeDestino": "Cardiologia",
+  "motivo": "Avaliação de sopro cardíaco"
+}
+
+### 7. Agendar Consulta de Rotina
+POST {{baseUrl}}/consultas
+Content-Type: application/json
+
+{
+  "modalidade": "ROTINA",
+  "pacienteId": 1,
+  "profissionalId": 1,
+  "data": "2026-12-01",
+  "horario": "09:00:00",
+  "motivo": "Avaliação inicial",
+  "observacoes": ""
+}
+
+### 8. Alterar situação da consulta (AGENDADA -> CONFIRMADA)
+PUT {{baseUrl}}/consultas/1/situacao
+Content-Type: application/json
+
+{
+  "situacao": "CONFIRMADA"
+}
+
+### 9. Registrar Atendimento de Emergência
+POST {{baseUrl}}/emergencias
+Content-Type: application/json
+
+{
+  "pacienteId": 1,
+  "profissionalId": 1,
+  "prioridade": "ALTA",
+  "motivo": "Febre persistente",
+  "observacoes": "Paciente em observação"
+}
+
+### 10. Agendar Procedimento Cirúrgico
+POST {{baseUrl}}/procedimentos-cirurgicos
+Content-Type: application/json
+
+{
+  "pacienteId": 1,
+  "cirurgiaoId": 3,
+  "dataHoraPrevista": "2026-12-10T08:30:00",
+  "descricao": "Apendicectomia",
+  "tipoCirurgia": "Videolaparoscópica",
+  "observacoesPreOperatorias": "Jejum absoluto de 8 horas"
+}
+
+### 11. Iniciar e depois Concluir Procedimento Cirúrgico
+PUT {{baseUrl}}/procedimentos-cirurgicos/3/iniciar
+
+###
+PUT {{baseUrl}}/procedimentos-cirurgicos/3/concluir
+Content-Type: application/json
+
+{
+  "observacoesPosOperatorias": "Procedimento concluído sem intercorrências."
+}
+
+### 12. Cadastrar Quarto
+POST {{baseUrl}}/quartos
+Content-Type: application/json
+
+{
+  "numeroIdentificacao": 201,
+  "andar": 2,
+  "capacidadeMaxima": 2,
+  "tipoQuarto": "ENFERMARIA"
+}
+
+### 13. Registrar Internação
+POST {{baseUrl}}/internacoes
+Content-Type: application/json
+
+{
+  "pacienteId": 1,
+  "profissionalId": 1,
+  "quartoId": 1,
+  "dataEntrada": "2026-12-10",
+  "dataPrevistaAlta": "2026-12-13",
+  "observacoes": "Acompanhamento pós-cirúrgico"
+}
+
+### 14. Registrar Alta da Internação
+POST {{baseUrl}}/internacoes/1/alta
+
+### 15. Consultar Histórico Médico do Paciente
+GET {{baseUrl}}/pacientes/1/historico

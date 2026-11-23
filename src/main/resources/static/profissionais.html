@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Profissionais da Saúde • Sistema Hospitalar</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">✚</div>
+        <div><strong>Sistema Hospitalar</strong><span>Gestão de atendimentos</span></div>
+      </div>
+      <nav class="nav">
+        <a class="" href="index.html"><span>🏠</span> Dashboard</a>
+        <a class="" href="pacientes.html"><span>👤</span> Pacientes</a>
+        <a class="active" href="profissionais.html"><span>🩺</span> Profissionais</a>
+        <a class="" href="consultas.html"><span>📅</span> Consultas</a>
+        <a class="" href="internacoes.html"><span>🛏️</span> Internações</a>
+        <a class="" href="quartos.html"><span>🚪</span> Quartos</a>
+        <a class="" href="historico.html"><span>📋</span> Histórico Médico</a>
+      </nav>
+      <div class="sidebar-footer">Programação Modular • Sprint 2</div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div><p class="eyebrow">Sistema Hospitalar</p><h1>Profissionais da Saúde</h1><p class="subtitle">Cadastro e consulta dos profissionais responsáveis pelos atendimentos.</p></div>
+        <div class="user"><div class="avatar">DM</div><div><strong>Davi Martins</strong><small>Administrador</small></div></div>
+      </header>
+
+      <section class="card">
+        <div class="section-title"><h2>Novo profissional</h2><span class="badge">Cadastro</span></div>
+        <form id="form-profissional">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Categoria</label>
+              <select id="categoria">
+                <option value="CLINICO_GERAL">Médico Clínico Geral</option>
+                <option value="ESPECIALISTA">Médico Especialista</option>
+                <option value="CIRURGIAO">Cirurgião</option>
+              </select>
+            </div>
+            <div class="form-group"><label>Nome completo</label><input id="nome" required placeholder="Ex.: Dr. Lucas Vieira"></div>
+            <div class="form-group"><label>Registro profissional</label><input id="registroProfissional" required placeholder="Ex.: CRM12345"></div>
+            <div class="form-group"><label>Telefone</label><input id="telefone" placeholder="(31) 99999-9999"></div>
+            <div class="form-group"><label>E-mail</label><input id="email" type="email" placeholder="profissional@hospital.com"></div>
+            <div class="form-group" id="grupo-especialidade" style="display:none"><label>Especialidade</label><input id="especialidade" placeholder="Ex.: Cardiologia, Neurologia, Ortopedia"></div>
+            <div class="form-group" id="grupo-area-cirurgica" style="display:none"><label>Área de atuação cirúrgica</label><input id="areaAtuacaoCirurgica" placeholder="Ex.: Cirurgia Geral"></div>
+            <div class="form-group full" id="grupo-info-cirurgica" style="display:none"><label>Informações da atuação cirúrgica</label><input id="informacoesAtuacaoCirurgica" placeholder="Ex.: Cirurgias minimamente invasivas"></div>
+          </div>
+          <div id="feedback-profissional" class="feedback"></div>
+          <div class="actions">
+            <button type="reset" class="btn secondary">Cancelar</button>
+            <button type="submit" class="btn primary">Salvar profissional</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card" style="margin-top:18px">
+        <div class="section-title">
+          <h2>Profissionais cadastrados</h2>
+          <div style="display:flex; gap:8px; align-items:center">
+            <input id="filtro-especialidade" placeholder="Filtrar por especialidade..." style="width:220px; padding:8px 10px">
+            <button class="btn secondary small" onclick="filtrarPorEspecialidade()">Buscar</button>
+            <button class="btn ghost small" onclick="carregarProfissionais()">Todos</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ID</th><th>Nome</th><th>Categoria</th><th>Registro</th><th>Especialidade / Área</th><th>Telefone</th><th>E-mail</th></tr></thead>
+            <tbody id="tabela-profissionais">
+              <tr><td colspan="7">Nenhum profissional cadastrado ainda.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="js/app.js"></script>
+  <script>
+    const selectCategoria = document.getElementById('categoria');
+    function atualizarCamposCategoria() {
+      const cat = selectCategoria.value;
+      document.getElementById('grupo-especialidade').style.display = cat === 'ESPECIALISTA' ? 'grid' : 'none';
+      document.getElementById('grupo-area-cirurgica').style.display = cat === 'CIRURGIAO' ? 'grid' : 'none';
+      document.getElementById('grupo-info-cirurgica').style.display = cat === 'CIRURGIAO' ? 'grid' : 'none';
+    }
+    selectCategoria.addEventListener('change', atualizarCamposCategoria);
+
+    function renderizarTabela(lista) {
+      const tbody = document.getElementById('tabela-profissionais');
+      if (!lista.length) {
+        tbody.innerHTML = '<tr><td colspan="7">Nenhum profissional encontrado.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = lista.map(p => `
+        <tr>
+          <td>${p.id}</td>
+          <td>${p.nome}</td>
+          <td><span class="badge">${p.categoria}</span></td>
+          <td>${p.registroProfissional}</td>
+          <td>${p.especialidade || p.areaAtuacaoCirurgica || 'Clínica Geral'}</td>
+          <td>${p.telefone || '—'}</td>
+          <td>${p.email || '—'}</td>
+        </tr>
+      `).join('');
+    }
+
+    async function carregarProfissionais() {
+      document.getElementById('filtro-especialidade').value = '';
+      renderizarTabela(await apiFetch('/profissionais'));
+    }
+
+    async function filtrarPorEspecialidade() {
+      const esp = document.getElementById('filtro-especialidade').value.trim();
+      if (!esp) return carregarProfissionais();
+      renderizarTabela(await apiFetch('/profissionais/especialidade/' + encodeURIComponent(esp)));
+    }
+
+    document.getElementById('form-profissional').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      try {
+        await apiFetch('/profissionais', {
+          method: 'POST',
+          body: JSON.stringify({
+            categoria: selectCategoria.value,
+            nome: document.getElementById('nome').value,
+            registroProfissional: document.getElementById('registroProfissional').value,
+            telefone: document.getElementById('telefone').value,
+            email: document.getElementById('email').value || null,
+            especialidade: document.getElementById('especialidade').value || null,
+            areaAtuacaoCirurgica: document.getElementById('areaAtuacaoCirurgica').value || null,
+            informacoesAtuacaoCirurgica: document.getElementById('informacoesAtuacaoCirurgica').value || null
+          })
+        });
+        ev.target.reset();
+        atualizarCamposCategoria();
+        mostrarFeedback('feedback-profissional', 'Profissional cadastrado com sucesso.');
+        carregarProfissionais();
+      } catch (e) {
+        mostrarFeedback('feedback-profissional', e.message, true);
+      }
+    });
+
+    atualizarCamposCategoria();
+    carregarProfissionais();
+  </script>
+</body>
+</html>

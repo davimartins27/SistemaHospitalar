@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Internações • Sistema Hospitalar</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">✚</div>
+        <div><strong>Sistema Hospitalar</strong><span>Gestão de atendimentos</span></div>
+      </div>
+      <nav class="nav">
+        <a class="" href="index.html"><span>🏠</span> Dashboard</a>
+        <a class="" href="pacientes.html"><span>👤</span> Pacientes</a>
+        <a class="" href="profissionais.html"><span>🩺</span> Profissionais</a>
+        <a class="" href="consultas.html"><span>📅</span> Consultas</a>
+        <a class="active" href="internacoes.html"><span>🛏️</span> Internações</a>
+        <a class="" href="quartos.html"><span>🚪</span> Quartos</a>
+        <a class="" href="historico.html"><span>📋</span> Histórico Médico</a>
+      </nav>
+      <div class="sidebar-footer">Programação Modular • Sprint 2</div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div><p class="eyebrow">Sistema Hospitalar</p><h1>Internações</h1><p class="subtitle">Controle de entrada, permanência e alta dos pacientes.</p></div>
+        <div class="user"><div class="avatar">DM</div><div><strong>Davi Martins</strong><small>Administrador</small></div></div>
+      </header>
+
+      <section class="card">
+        <div class="section-title"><h2>Registrar internação</h2><span class="badge">Nova internação</span></div>
+        <form id="form-internacao">
+          <div class="form-grid">
+            <div class="form-group"><label>Paciente</label><select id="pacienteId" required></select></div>
+            <div class="form-group"><label>Profissional responsável</label><select id="profissionalId" required></select></div>
+            <div class="form-group"><label>Quarto</label><select id="quartoId" required></select></div>
+            <div class="form-group"><label>Data de entrada</label><input id="dataEntrada" type="date" required></div>
+            <div class="form-group"><label>Data prevista de alta</label><input id="dataPrevistaAlta" type="date"></div>
+            <div class="form-group full"><label>Observações</label><textarea id="observacoes" placeholder="Informações relevantes sobre a internação"></textarea></div>
+          </div>
+          <div id="feedback-internacao" class="feedback"></div>
+          <div class="actions">
+            <button type="reset" class="btn secondary">Cancelar</button>
+            <button type="submit" class="btn primary">Registrar internação</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card" style="margin-top:18px">
+        <div class="section-title"><h2>Internações registradas</h2></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Paciente</th><th>Profissional</th><th>Quarto</th><th>Entrada</th><th>Alta prevista</th><th>Status</th><th>Ações</th></tr></thead>
+            <tbody id="tabela-internacoes">
+              <tr><td colspan="7">Nenhuma internação cadastrada ainda.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="js/app.js"></script>
+  <script>
+    async function carregarOpcoes() {
+      const [pacientes, profissionais, quartos] = await Promise.all([
+        apiFetch('/pacientes'),
+        apiFetch('/profissionais'),
+        apiFetch('/quartos')
+      ]);
+      document.getElementById('pacienteId').innerHTML = '<option value="">Selecione o paciente</option>' +
+        pacientes.map(p => `<option value="${p.id}">${p.nome}</option>`).join('');
+      document.getElementById('profissionalId').innerHTML = '<option value="">Selecione o profissional</option>' +
+        profissionais.map(p => `<option value="${p.id}">${p.nome}</option>`).join('');
+      document.getElementById('quartoId').innerHTML = '<option value="">Selecione o quarto</option>' +
+        quartos.map(q => `<option value="${q.id}">Quarto ${q.numeroIdentificacao} (${q.tipoQuarto} - ${q.situacaoAtual})</option>`).join('');
+    }
+
+    async function registrarAlta(id) {
+      try {
+        await apiFetch(`/internacoes/${id}/alta`, { method: 'POST' });
+        mostrarFeedback('feedback-internacao', 'Alta médica registrada com sucesso.');
+        carregarOpcoes();
+        carregarInternacoes();
+      } catch (e) {
+        mostrarFeedback('feedback-internacao', e.message, true);
+      }
+    }
+
+    async function carregarInternacoes() {
+      const lista = await apiFetch('/internacoes');
+      const tbody = document.getElementById('tabela-internacoes');
+      if (!lista.length) {
+        tbody.innerHTML = '<tr><td colspan="7">Nenhuma internação cadastrada ainda.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = lista.map(i => `
+        <tr>
+          <td>${i.paciente ? i.paciente.nome : '—'}</td>
+          <td>${i.profissionalResponsavel ? i.profissionalResponsavel.nome : '—'}</td>
+          <td>${i.quarto ? i.quarto.numeroIdentificacao : '—'}</td>
+          <td>${formatarData(i.dataEntrada)}</td>
+          <td>${formatarData(i.dataPrevistaAlta)}</td>
+          <td><span class="badge ${i.situacao === 'ATIVA' ? 'warning' : ''}">${i.situacao}</span></td>
+          <td>${i.situacao === 'ATIVA' ? `<button class="btn secondary small" onclick="registrarAlta(${i.id})">Registrar alta</button>` : formatarData(i.dataEfetivaAlta)}</td>
+        </tr>
+      `).join('');
+    }
+
+    document.getElementById('form-internacao').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      try {
+        await apiFetch('/internacoes', {
+          method: 'POST',
+          body: JSON.stringify({
+            pacienteId: Number(document.getElementById('pacienteId').value),
+            profissionalId: Number(document.getElementById('profissionalId').value),
+            quartoId: Number(document.getElementById('quartoId').value),
+            dataEntrada: document.getElementById('dataEntrada').value,
+            dataPrevistaAlta: document.getElementById('dataPrevistaAlta').value || null,
+            observacoes: document.getElementById('observacoes').value || null
+          })
+        });
+        ev.target.reset();
+        mostrarFeedback('feedback-internacao', 'Internação registrada com sucesso.');
+        carregarOpcoes();
+        carregarInternacoes();
+      } catch (e) {
+        mostrarFeedback('feedback-internacao', e.message, true);
+      }
+    });
+
+    carregarOpcoes();
+    carregarInternacoes();
+  </script>
+</body>
+</html>

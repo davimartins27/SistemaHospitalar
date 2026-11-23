@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quartos • Sistema Hospitalar</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">✚</div>
+        <div><strong>Sistema Hospitalar</strong><span>Gestão de atendimentos</span></div>
+      </div>
+      <nav class="nav">
+        <a class="" href="index.html"><span>🏠</span> Dashboard</a>
+        <a class="" href="pacientes.html"><span>👤</span> Pacientes</a>
+        <a class="" href="profissionais.html"><span>🩺</span> Profissionais</a>
+        <a class="" href="consultas.html"><span>📅</span> Consultas</a>
+        <a class="" href="internacoes.html"><span>🛏️</span> Internações</a>
+        <a class="active" href="quartos.html"><span>🚪</span> Quartos</a>
+        <a class="" href="historico.html"><span>📋</span> Histórico Médico</a>
+      </nav>
+      <div class="sidebar-footer">Programação Modular • Sprint 2</div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div><p class="eyebrow">Sistema Hospitalar</p><h1>Quartos</h1><p class="subtitle">Cadastro e controle da capacidade dos quartos hospitalares.</p></div>
+        <div class="user"><div class="avatar">DM</div><div><strong>Davi Martins</strong><small>Administrador</small></div></div>
+      </header>
+
+      <section class="card">
+        <div class="section-title"><h2>Cadastrar quarto</h2><span class="badge">Recursos</span></div>
+        <form id="form-quarto">
+          <div class="form-grid">
+            <div class="form-group"><label>Número de identificação</label><input id="numeroIdentificacao" type="number" required placeholder="Ex.: 204"></div>
+            <div class="form-group"><label>Andar</label><input id="andar" type="number" required placeholder="2"></div>
+            <div class="form-group">
+              <label>Tipo do quarto</label>
+              <select id="tipoQuarto">
+                <option value="ENFERMARIA">Enfermaria</option>
+                <option value="APARTAMENTO">Apartamento</option>
+                <option value="UTI">UTI</option>
+              </select>
+            </div>
+            <div class="form-group"><label>Capacidade máxima</label><input id="capacidadeMaxima" type="number" min="1" required placeholder="2"></div>
+          </div>
+          <div id="feedback-quarto" class="feedback"></div>
+          <div class="actions">
+            <button type="reset" class="btn secondary">Cancelar</button>
+            <button type="submit" class="btn primary">Salvar quarto</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card" style="margin-top:18px">
+        <div class="section-title"><h2>Quartos hospitalares</h2></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Quarto</th><th>Andar</th><th>Tipo</th><th>Capacidade</th><th>Ocupação</th><th>Situação</th></tr></thead>
+            <tbody id="tabela-quartos">
+              <tr><td colspan="6">Nenhum quarto cadastrado ainda.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="js/app.js"></script>
+  <script>
+    async function carregarQuartos() {
+      const lista = await apiFetch('/quartos');
+      const tbody = document.getElementById('tabela-quartos');
+      if (!lista.length) {
+        tbody.innerHTML = '<tr><td colspan="6">Nenhum quarto cadastrado ainda.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = lista.map(q => {
+        const badgeClass = q.situacaoAtual === 'DISPONIVEL' ? 'badge' : (q.situacaoAtual === 'OCUPADO' ? 'badge danger' : 'badge warning');
+        return `
+          <tr>
+            <td>${q.numeroIdentificacao}</td>
+            <td>${q.andar}º</td>
+            <td>${q.tipoQuarto}</td>
+            <td>${q.capacidadeMaxima} paciente(s)</td>
+            <td>${q.ocupacaoAtual} / ${q.capacidadeMaxima}</td>
+            <td><span class="${badgeClass}">${q.situacaoAtual}</span></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('form-quarto').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      try {
+        await apiFetch('/quartos', {
+          method: 'POST',
+          body: JSON.stringify({
+            numeroIdentificacao: Number(document.getElementById('numeroIdentificacao').value),
+            andar: Number(document.getElementById('andar').value),
+            tipoQuarto: document.getElementById('tipoQuarto').value,
+            capacidadeMaxima: Number(document.getElementById('capacidadeMaxima').value)
+          })
+        });
+        ev.target.reset();
+        mostrarFeedback('feedback-quarto', 'Quarto cadastrado com sucesso.');
+        carregarQuartos();
+      } catch (e) {
+        mostrarFeedback('feedback-quarto', e.message, true);
+      }
+    });
+
+    carregarQuartos();
+  </script>
+</body>
+</html>

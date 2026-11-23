@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Consultas • Sistema Hospitalar</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">✚</div>
+        <div><strong>Sistema Hospitalar</strong><span>Gestão de atendimentos</span></div>
+      </div>
+      <nav class="nav">
+        <a class="" href="index.html"><span>🏠</span> Dashboard</a>
+        <a class="" href="pacientes.html"><span>👤</span> Pacientes</a>
+        <a class="" href="profissionais.html"><span>🩺</span> Profissionais</a>
+        <a class="active" href="consultas.html"><span>📅</span> Consultas</a>
+        <a class="" href="internacoes.html"><span>🛏️</span> Internações</a>
+        <a class="" href="quartos.html"><span>🚪</span> Quartos</a>
+        <a class="" href="historico.html"><span>📋</span> Histórico Médico</a>
+      </nav>
+      <div class="sidebar-footer">Programação Modular • Sprint 2</div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div><p class="eyebrow">Sistema Hospitalar</p><h1>Consultas e Atendimentos</h1><p class="subtitle">Agendamento, validação de modalidades e controle de situação.</p></div>
+        <div class="user"><div class="avatar">DM</div><div><strong>Davi Martins</strong><small>Administrador</small></div></div>
+      </header>
+
+      <section class="card">
+        <div class="section-title"><h2>Agendar consulta</h2><span class="badge">Novo atendimento</span></div>
+        <form id="form-consulta">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Modalidade</label>
+              <select id="modalidade">
+                <option value="ROTINA">Consulta de Rotina</option>
+                <option value="ESPECIALIZADA">Consulta Especializada</option>
+              </select>
+            </div>
+            <div class="form-group" id="grupo-especialidade" style="display:none">
+              <label>Especialidade solicitada</label>
+              <input id="especialidade" placeholder="Ex.: Cardiologia">
+            </div>
+            <div class="form-group"><label>Paciente</label><select id="pacienteId" required></select></div>
+            <div class="form-group"><label>Profissional responsável</label><select id="profissionalId" required></select></div>
+            <div class="form-group"><label>Data</label><input id="data" type="date" required></div>
+            <div class="form-group"><label>Horário</label><input id="horario" type="time" required></div>
+            <div class="form-group full"><label>Motivo da consulta</label><input id="motivo" required placeholder="Descreva o motivo"></div>
+            <div class="form-group full"><label>Observações médicas</label><textarea id="observacoes" placeholder="Observações do atendimento"></textarea></div>
+          </div>
+          <div id="feedback-consulta" class="feedback"></div>
+          <div class="actions">
+            <button type="reset" class="btn secondary">Cancelar</button>
+            <button type="submit" class="btn primary">Agendar consulta</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card" style="margin-top:18px">
+        <div class="section-title"><h2>Consultas agendadas</h2></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Data</th><th>Horário</th><th>Modalidade</th><th>Paciente</th><th>Profissional</th><th>Situação</th><th>Alterar situação</th></tr></thead>
+            <tbody id="tabela-consultas">
+              <tr><td colspan="7">Nenhuma consulta cadastrada ainda.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="js/app.js"></script>
+  <script>
+    const modalidadeEl = document.getElementById('modalidade');
+    modalidadeEl.addEventListener('change', () => {
+      document.getElementById('grupo-especialidade').style.display = modalidadeEl.value === 'ESPECIALIZADA' ? 'grid' : 'none';
+    });
+
+    async function carregarOpcoes() {
+      const [pacientes, profissionais] = await Promise.all([apiFetch('/pacientes'), apiFetch('/profissionais')]);
+      document.getElementById('pacienteId').innerHTML = '<option value="">Selecione o paciente</option>' +
+        pacientes.map(p => `<option value="${p.id}">${p.nome} (${p.cpf})</option>`).join('');
+      document.getElementById('profissionalId').innerHTML = '<option value="">Selecione o profissional</option>' +
+        profissionais.map(p => `<option value="${p.id}">${p.nome} — ${p.categoria}${p.especialidade ? ' (' + p.especialidade + ')' : ''}</option>`).join('');
+    }
+
+    async function alterarSituacao(id, novaSituacao) {
+      if (!novaSituacao) return;
+      try {
+        await apiFetch(`/consultas/${id}/situacao`, {
+          method: 'PUT',
+          body: JSON.stringify({ situacao: novaSituacao })
+        });
+        mostrarFeedback('feedback-consulta', `Situação da consulta #${id} alterada para ${novaSituacao}.`);
+        carregarConsultas();
+      } catch (e) {
+        mostrarFeedback('feedback-consulta', e.message, true);
+        carregarConsultas();
+      }
+    }
+
+    async function carregarConsultas() {
+      const lista = await apiFetch('/consultas');
+      const tbody = document.getElementById('tabela-consultas');
+      if (!lista.length) {
+        tbody.innerHTML = '<tr><td colspan="7">Nenhuma consulta cadastrada ainda.</td></tr>';
+        return;
+      }
+      const situacoes = ['AGENDADA', 'CONFIRMADA', 'EM_ATENDIMENTO', 'CONCLUIDA', 'CANCELADA', 'NAO_COMPARECEU'];
+      tbody.innerHTML = lista.map(c => `
+        <tr>
+          <td>${formatarData(c.data)}</td>
+          <td>${c.horario || '—'}</td>
+          <td>${c.modalidade}${c.especialidade ? ' (' + c.especialidade + ')' : ''}</td>
+          <td>${c.paciente ? c.paciente.nome : '—'}</td>
+          <td>${c.profissionalResponsavel ? c.profissionalResponsavel.nome : '—'}</td>
+          <td><span class="badge">${c.situacao}</span></td>
+          <td>
+            <select onchange="alterarSituacao(${c.id}, this.value)" style="padding:6px 8px; width:auto">
+              <option value="">Alterar...</option>
+              ${situacoes.map(s => `<option value="${s}">${s}</option>`).join('')}
+            </select>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    document.getElementById('form-consulta').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      try {
+        const horario = document.getElementById('horario').value;
+        await apiFetch('/consultas', {
+          method: 'POST',
+          body: JSON.stringify({
+            modalidade: modalidadeEl.value,
+            pacienteId: Number(document.getElementById('pacienteId').value),
+            profissionalId: Number(document.getElementById('profissionalId').value),
+            data: document.getElementById('data').value,
+            horario: horario.length === 5 ? horario + ':00' : horario,
+            motivo: document.getElementById('motivo').value,
+            especialidade: document.getElementById('especialidade').value || null,
+            observacoes: document.getElementById('observacoes').value || null
+          })
+        });
+        ev.target.reset();
+        document.getElementById('grupo-especialidade').style.display = 'none';
+        mostrarFeedback('feedback-consulta', 'Consulta agendada com sucesso.');
+        carregarConsultas();
+      } catch (e) {
+        mostrarFeedback('feedback-consulta', e.message, true);
+      }
+    });
+
+    carregarOpcoes();
+    carregarConsultas();
+  </script>
+</body>
+</html>

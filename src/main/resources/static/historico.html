@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Histórico Médico • Sistema Hospitalar</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">✚</div>
+        <div><strong>Sistema Hospitalar</strong><span>Gestão de atendimentos</span></div>
+      </div>
+      <nav class="nav">
+        <a class="" href="index.html"><span>🏠</span> Dashboard</a>
+        <a class="" href="pacientes.html"><span>👤</span> Pacientes</a>
+        <a class="" href="profissionais.html"><span>🩺</span> Profissionais</a>
+        <a class="" href="consultas.html"><span>📅</span> Consultas</a>
+        <a class="" href="internacoes.html"><span>🛏️</span> Internações</a>
+        <a class="" href="quartos.html"><span>🚪</span> Quartos</a>
+        <a class="active" href="historico.html"><span>📋</span> Histórico Médico</a>
+      </nav>
+      <div class="sidebar-footer">Programação Modular • Sprint 2</div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div><p class="eyebrow">Sistema Hospitalar</p><h1>Histórico Médico</h1><p class="subtitle">Consulta do histórico de consultas, internações e informações relevantes.</p></div>
+        <div class="user"><div class="avatar">DM</div><div><strong>Davi Martins</strong><small>Administrador</small></div></div>
+      </header>
+
+      <section class="card">
+        <div class="section-title"><h2>Consultar histórico médico</h2><span class="badge">Prontuário</span></div>
+        <div class="form-grid">
+          <div class="form-group full"><label>Paciente</label><select id="pacienteId"></select></div>
+        </div>
+        <div id="feedback-historico" class="feedback"></div>
+        <div class="actions"><button class="btn primary" onclick="consultarHistorico()">Consultar histórico</button></div>
+      </section>
+
+      <section class="grid two" style="margin-top:18px">
+        <article class="card">
+          <div class="section-title"><h2>Consultas realizadas</h2></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Data</th><th>Profissional</th><th>Motivo</th><th>Situação</th></tr></thead>
+              <tbody id="tabela-historico-consultas">
+                <tr><td colspan="4">Selecione um paciente para consultar.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+        <article class="card">
+          <div class="section-title"><h2>Internações realizadas</h2></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Entrada</th><th>Alta</th><th>Quarto</th><th>Situação</th></tr></thead>
+              <tbody id="tabela-historico-internacoes">
+                <tr><td colspan="4">Selecione um paciente para consultar.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <section class="card" style="margin-top:18px">
+        <div class="section-title"><h2>Informações relevantes</h2></div>
+        <p id="texto-informacoes" class="subtitle" style="margin:0; white-space:pre-line">Selecione um paciente para visualizar as observações do prontuário.</p>
+      </section>
+    </main>
+  </div>
+  <script src="js/app.js"></script>
+  <script>
+    async function carregarPacientes() {
+      const pacientes = await apiFetch('/pacientes');
+      document.getElementById('pacienteId').innerHTML = '<option value="">Selecione o paciente</option>' +
+        pacientes.map(p => `<option value="${p.id}">${p.nome} (${p.cpf})</option>`).join('');
+    }
+
+    async function consultarHistorico() {
+      const id = document.getElementById('pacienteId').value;
+      if (!id) {
+        mostrarFeedback('feedback-historico', 'Selecione um paciente.', true);
+        return;
+      }
+      try {
+        const hist = await apiFetch(`/pacientes/${id}/historico`);
+        const tbodyConsultas = document.getElementById('tabela-historico-consultas');
+        tbodyConsultas.innerHTML = hist.consultasRealizadas.length
+          ? hist.consultasRealizadas.map(c => `<tr><td>${formatarData(c.data)}</td><td>${c.profissionalResponsavel ? c.profissionalResponsavel.nome : '—'}</td><td>${c.motivo || '—'}</td><td><span class="badge">${c.situacao}</span></td></tr>`).join('')
+          : '<tr><td colspan="4">Nenhuma consulta registrada para este paciente.</td></tr>';
+
+        const tbodyInternacoes = document.getElementById('tabela-historico-internacoes');
+        tbodyInternacoes.innerHTML = hist.internacoesRealizadas.length
+          ? hist.internacoesRealizadas.map(i => `<tr><td>${formatarData(i.dataEntrada)}</td><td>${formatarData(i.dataEfetivaAlta)}</td><td>${i.quarto ? i.quarto.numeroIdentificacao : '—'}</td><td><span class="badge">${i.situacao}</span></td></tr>`).join('')
+          : '<tr><td colspan="4">Nenhuma internação registrada para este paciente.</td></tr>';
+
+        document.getElementById('texto-informacoes').textContent = hist.informacoesRelevantes || 'Sem informações adicionais registradas no prontuário.';
+        mostrarFeedback('feedback-historico', 'Histórico carregado com sucesso.');
+      } catch (e) {
+        mostrarFeedback('feedback-historico', e.message, true);
+      }
+    }
+
+    carregarPacientes();
+  </script>
+</body>
+</html>
