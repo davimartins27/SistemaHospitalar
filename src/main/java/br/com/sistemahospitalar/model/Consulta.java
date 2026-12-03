@@ -52,6 +52,18 @@ public abstract class Consulta extends Atendimento {
         registrarObservacoes(novasObservacoes);
     }
 
+    @Override
+    public boolean estaAtivo() {
+        return situacao == SituacaoConsulta.AGENDADA
+                || situacao == SituacaoConsulta.CONFIRMADA
+                || situacao == SituacaoConsulta.EM_ATENDIMENTO;
+    }
+
+    @Override
+    public String getSituacaoAtualTexto() {
+        return situacao != null ? situacao.name() : "";
+    }
+
     public String getMotivo() {
         return motivo;
     }

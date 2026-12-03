@@ -22,11 +22,11 @@
         <a class="active" href="quartos.html"><span>🚪</span> Quartos</a>
         <a class="" href="historico.html"><span>📋</span> Histórico Médico</a>
       </nav>
-      <div class="sidebar-footer">Programação Modular • Sprint 2</div>
+      <div class="sidebar-footer">Programação Modular • Sprint 3</div>
     </aside>
     <main class="main">
       <header class="topbar">
-        <div><p class="eyebrow">Sistema Hospitalar</p><h1>Quartos</h1><p class="subtitle">Cadastro e controle da capacidade dos quartos hospitalares.</p></div>
+        <div><p class="eyebrow">Sistema Hospitalar</p><h1>Quartos</h1><p class="subtitle">Cadastro e controle da capacidade e disponibilidade dos quartos hospitalares.</p></div>
         <div class="user"><div class="avatar">DM</div><div><strong>Davi Martins</strong><small>Administrador</small></div></div>
       </header>
 
@@ -55,7 +55,13 @@
       </section>
 
       <section class="card" style="margin-top:18px">
-        <div class="section-title"><h2>Quartos hospitalares</h2></div>
+        <div class="section-title">
+          <h2>Quartos hospitalares</h2>
+          <div style="display:flex; gap:8px">
+            <button class="btn primary small" onclick="carregarQuartos(true)">Apenas disponíveis</button>
+            <button class="btn secondary small" onclick="carregarQuartos(false)">Todos os quartos</button>
+          </div>
+        </div>
         <div class="table-wrap">
           <table>
             <thead><tr><th>Quarto</th><th>Andar</th><th>Tipo</th><th>Capacidade</th><th>Ocupação</th><th>Situação</th></tr></thead>
@@ -69,11 +75,12 @@
   </div>
   <script src="js/app.js"></script>
   <script>
-    async function carregarQuartos() {
-      const lista = await apiFetch('/quartos');
+    async function carregarQuartos(somenteDisponiveis = false) {
+      const url = somenteDisponiveis ? '/quartos?disponiveis=true' : '/quartos';
+      const lista = await apiFetch(url);
       const tbody = document.getElementById('tabela-quartos');
       if (!lista.length) {
-        tbody.innerHTML = '<tr><td colspan="6">Nenhum quarto cadastrado ainda.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6">Nenhum quarto encontrado para este filtro.</td></tr>';
         return;
       }
       tbody.innerHTML = lista.map(q => {
@@ -105,13 +112,13 @@
         });
         ev.target.reset();
         mostrarFeedback('feedback-quarto', 'Quarto cadastrado com sucesso.');
-        carregarQuartos();
+        carregarQuartos(false);
       } catch (e) {
         mostrarFeedback('feedback-quarto', e.message, true);
       }
     });
 
-    carregarQuartos();
+    carregarQuartos(false);
   </script>
 </body>
 </html>

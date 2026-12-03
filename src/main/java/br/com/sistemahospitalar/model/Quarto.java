@@ -2,6 +2,7 @@ package br.com.sistemahospitalar.model;
 
 import br.com.sistemahospitalar.enums.SituacaoQuarto;
 import br.com.sistemahospitalar.enums.TipoQuarto;
+import br.com.sistemahospitalar.exception.QuartoSemVagasException;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 
@@ -70,7 +71,7 @@ public class Quarto {
 
     public void ocuparLeito() {
         if (!verificarDisponibilidade()) {
-            throw new IllegalStateException("O quarto " + numeroIdentificacao + " não está disponível para internação.");
+            throw new QuartoSemVagasException("O quarto " + numeroIdentificacao + " não possui vagas disponíveis para internação.");
         }
         ocupacaoAtual = (ocupacaoAtual == null ? 0 : ocupacaoAtual) + 1;
         atualizarSituacaoPorOcupacao();

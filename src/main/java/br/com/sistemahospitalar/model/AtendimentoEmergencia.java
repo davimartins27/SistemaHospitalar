@@ -63,6 +63,16 @@ public class AtendimentoEmergencia extends Atendimento {
         this.status = novoStatus;
     }
 
+    @Override
+    public boolean estaAtivo() {
+        return status == StatusEmergencia.AGUARDANDO_AVALIACAO || status == StatusEmergencia.INICIADO;
+    }
+
+    @Override
+    public String getSituacaoAtualTexto() {
+        return status != null ? status.name() : "";
+    }
+
     public PrioridadeEmergencia getPrioridade() {
         return prioridade;
     }

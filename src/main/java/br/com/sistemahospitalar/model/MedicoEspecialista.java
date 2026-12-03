@@ -1,5 +1,6 @@
 package br.com.sistemahospitalar.model;
 
+import br.com.sistemahospitalar.exception.ProfissionalIncompativelException;
 import jakarta.persistence.DiscriminatorValue;
 import jakarta.persistence.Entity;
 
@@ -28,7 +29,7 @@ public class MedicoEspecialista extends ProfissionalSaude {
     public void validarAtendimento(Atendimento atendimento) {
         if (atendimento instanceof ConsultaEspecializada consultaEspecializada) {
             if (!atuaNaEspecialidade(consultaEspecializada.getEspecialidade())) {
-                throw new IllegalArgumentException(
+                throw new ProfissionalIncompativelException(
                         "A especialidade do médico (" + especialidade + ") não é compatível com o atendimento solicitado ("
                                 + consultaEspecializada.getEspecialidade() + ").");
             }
@@ -39,7 +40,7 @@ public class MedicoEspecialista extends ProfissionalSaude {
             return;
         }
 
-        throw new IllegalArgumentException(
+        throw new ProfissionalIncompativelException(
                 "Médico especialista só pode realizar consultas da sua especialidade ou atendimentos de emergência.");
     }
 

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Consultas • Sistema Hospitalar</title>
+  <title>Consultas e Atendimentos • Sistema Hospitalar</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -22,16 +22,16 @@
         <a class="" href="quartos.html"><span>🚪</span> Quartos</a>
         <a class="" href="historico.html"><span>📋</span> Histórico Médico</a>
       </nav>
-      <div class="sidebar-footer">Programação Modular • Sprint 2</div>
+      <div class="sidebar-footer">Programação Modular • Sprint 3</div>
     </aside>
     <main class="main">
       <header class="topbar">
-        <div><p class="eyebrow">Sistema Hospitalar</p><h1>Consultas e Atendimentos</h1><p class="subtitle">Agendamento, validação de modalidades e controle de situação.</p></div>
+        <div><p class="eyebrow">Sistema Hospitalar</p><h1>Consultas e Atendimentos</h1><p class="subtitle">Consultas, emergências com prioridade, cirurgias com controle de sala e filtros dinâmicos.</p></div>
         <div class="user"><div class="avatar">DM</div><div><strong>Davi Martins</strong><small>Administrador</small></div></div>
       </header>
 
       <section class="card">
-        <div class="section-title"><h2>Agendar consulta</h2><span class="badge">Novo atendimento</span></div>
+        <div class="section-title"><h2>Agendar consulta</h2><span class="badge">Rotina / Especializada</span></div>
         <form id="form-consulta">
           <div class="form-grid">
             <div class="form-group">
@@ -61,12 +61,94 @@
       </section>
 
       <section class="card" style="margin-top:18px">
-        <div class="section-title"><h2>Consultas agendadas</h2></div>
+        <div class="section-title"><h2>Consultas agendadas (Filtros com Predicate)</h2></div>
+        <div class="form-grid" style="margin-bottom:14px">
+          <div class="form-group"><label>Filtrar por profissional</label><select id="filtro-profissional" onchange="carregarConsultas()"></select></div>
+          <div class="form-group"><label>Filtrar por paciente</label><select id="filtro-paciente" onchange="carregarConsultas()"></select></div>
+          <div class="form-group">
+            <label>Filtrar por situação</label>
+            <select id="filtro-situacao" onchange="carregarConsultas()">
+              <option value="">Todas as situações</option>
+              <option value="AGENDADA">AGENDADA</option>
+              <option value="CONFIRMADA">CONFIRMADA</option>
+              <option value="EM_ATENDIMENTO">EM_ATENDIMENTO</option>
+              <option value="CONCLUIDA">CONCLUIDA</option>
+              <option value="CANCELADA">CANCELADA</option>
+              <option value="NAO_COMPARECEU">NAO_COMPARECEU</option>
+            </select>
+          </div>
+          <div class="form-group" style="align-content:end">
+            <button class="btn secondary" onclick="limparFiltrosConsulta()">Limpar filtros</button>
+          </div>
+        </div>
         <div class="table-wrap">
           <table>
             <thead><tr><th>Data</th><th>Horário</th><th>Modalidade</th><th>Paciente</th><th>Profissional</th><th>Situação</th><th>Alterar situação</th></tr></thead>
             <tbody id="tabela-consultas">
-              <tr><td colspan="7">Nenhuma consulta cadastrada ainda.</td></tr>
+              <tr><td colspan="7">Nenhuma consulta encontrada.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card" style="margin-top:18px">
+        <div class="section-title">
+          <h2>Atendimentos de Emergência</h2>
+          <div style="display:flex; gap:8px">
+            <button class="btn primary small" onclick="carregarEmergencias(true)">Ordenar por prioridade</button>
+            <button class="btn secondary small" onclick="carregarEmergencias(false)">Ordem padrão</button>
+          </div>
+        </div>
+        <form id="form-emergencia">
+          <div class="form-grid">
+            <div class="form-group"><label>Paciente</label><select id="emerg-pacienteId" required></select></div>
+            <div class="form-group"><label>Profissional responsável</label><select id="emerg-profissionalId" required></select></div>
+            <div class="form-group">
+              <label>Prioridade</label>
+              <select id="emerg-prioridade">
+                <option value="CRITICA">CRITICA</option>
+                <option value="ALTA">ALTA</option>
+                <option value="MODERADA">MODERADA</option>
+                <option value="BAIXA">BAIXA</option>
+              </select>
+            </div>
+            <div class="form-group"><label>Motivo / Queixa</label><input id="emerg-motivo" required placeholder="Descreva a urgência"></div>
+            <div class="form-group"><label>Data</label><input id="emerg-data" type="date"></div>
+            <div class="form-group"><label>Horário</label><input id="emerg-horario" type="time"></div>
+          </div>
+          <div id="feedback-emergencia" class="feedback"></div>
+          <div class="actions"><button type="submit" class="btn primary">Registrar emergência</button></div>
+        </form>
+        <div class="table-wrap" style="margin-top:14px">
+          <table>
+            <thead><tr><th>Prioridade</th><th>Data / Hora</th><th>Paciente</th><th>Profissional</th><th>Motivo</th><th>Status</th><th>Ações</th></tr></thead>
+            <tbody id="tabela-emergencias">
+              <tr><td colspan="7">Nenhuma emergência cadastrada.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card" style="margin-top:18px">
+        <div class="section-title"><h2>Procedimentos Cirúrgicos</h2><span class="badge">Controle de Sala</span></div>
+        <form id="form-cirurgia">
+          <div class="form-grid">
+            <div class="form-group"><label>Paciente</label><select id="cir-pacienteId" required></select></div>
+            <div class="form-group"><label>Cirurgião responsável</label><select id="cir-profissionalId" required></select></div>
+            <div class="form-group"><label>Data e hora prevista</label><input id="cir-dataHora" type="datetime-local" required></div>
+            <div class="form-group"><label>Sala cirúrgica</label><input id="cir-sala" required placeholder="Ex.: Sala 01"></div>
+            <div class="form-group"><label>Descrição</label><input id="cir-descricao" required placeholder="Ex.: Apendicectomia"></div>
+            <div class="form-group"><label>Tipo de cirurgia</label><input id="cir-tipo" required placeholder="Ex.: Videolaparoscópica"></div>
+            <div class="form-group full"><label>Observações pré-operatórias</label><input id="cir-pre" placeholder="Ex.: Jejum de 8h"></div>
+          </div>
+          <div id="feedback-cirurgia" class="feedback"></div>
+          <div class="actions"><button type="submit" class="btn primary">Agendar cirurgia</button></div>
+        </form>
+        <div class="table-wrap" style="margin-top:14px">
+          <table>
+            <thead><tr><th>Data / Hora</th><th>Sala</th><th>Descrição</th><th>Paciente</th><th>Cirurgião</th><th>Status</th><th>Ações</th></tr></thead>
+            <tbody id="tabela-cirurgias">
+              <tr><td colspan="7">Nenhum procedimento cirúrgico cadastrado.</td></tr>
             </tbody>
           </table>
         </div>
@@ -82,10 +164,25 @@
 
     async function carregarOpcoes() {
       const [pacientes, profissionais] = await Promise.all([apiFetch('/pacientes'), apiFetch('/profissionais')]);
-      document.getElementById('pacienteId').innerHTML = '<option value="">Selecione o paciente</option>' +
+      const optPac = '<option value="">Selecione o paciente</option>' +
         pacientes.map(p => `<option value="${p.id}">${p.nome} (${p.cpf})</option>`).join('');
-      document.getElementById('profissionalId').innerHTML = '<option value="">Selecione o profissional</option>' +
+      const optProf = '<option value="">Selecione o profissional</option>' +
         profissionais.map(p => `<option value="${p.id}">${p.nome} — ${p.categoria}${p.especialidade ? ' (' + p.especialidade + ')' : ''}</option>`).join('');
+
+      ['pacienteId', 'emerg-pacienteId', 'cir-pacienteId'].forEach(id => document.getElementById(id).innerHTML = optPac);
+      ['profissionalId', 'emerg-profissionalId', 'cir-profissionalId'].forEach(id => document.getElementById(id).innerHTML = optProf);
+
+      document.getElementById('filtro-paciente').innerHTML = '<option value="">Todos os pacientes</option>' +
+        pacientes.map(p => `<option value="${p.id}">${p.nome}</option>`).join('');
+      document.getElementById('filtro-profissional').innerHTML = '<option value="">Todos os profissionais</option>' +
+        profissionais.map(p => `<option value="${p.id}">${p.nome}</option>`).join('');
+    }
+
+    function limparFiltrosConsulta() {
+      document.getElementById('filtro-profissional').value = '';
+      document.getElementById('filtro-paciente').value = '';
+      document.getElementById('filtro-situacao').value = '';
+      carregarConsultas();
     }
 
     async function alterarSituacao(id, novaSituacao) {
@@ -104,10 +201,18 @@
     }
 
     async function carregarConsultas() {
-      const lista = await apiFetch('/consultas');
+      const params = new URLSearchParams();
+      const profId = document.getElementById('filtro-profissional').value;
+      const pacId = document.getElementById('filtro-paciente').value;
+      const sit = document.getElementById('filtro-situacao').value;
+      if (profId) params.append('profissionalId', profId);
+      if (pacId) params.append('pacienteId', pacId);
+      if (sit) params.append('situacao', sit);
+
+      const lista = await apiFetch('/consultas' + (params.toString() ? '?' + params : ''));
       const tbody = document.getElementById('tabela-consultas');
       if (!lista.length) {
-        tbody.innerHTML = '<tr><td colspan="7">Nenhuma consulta cadastrada ainda.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7">Nenhuma consulta encontrada para os filtros selecionados.</td></tr>';
         return;
       }
       const situacoes = ['AGENDADA', 'CONFIRMADA', 'EM_ATENDIMENTO', 'CONCLUIDA', 'CANCELADA', 'NAO_COMPARECEU'];
@@ -127,6 +232,83 @@
           </td>
         </tr>
       `).join('');
+    }
+
+    async function carregarEmergencias(ordenarPorPrioridade = true) {
+      const lista = await apiFetch('/emergencias?ordenarPorPrioridade=' + ordenarPorPrioridade);
+      const tbody = document.getElementById('tabela-emergencias');
+      if (!lista.length) {
+        tbody.innerHTML = '<tr><td colspan="7">Nenhuma emergência cadastrada.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = lista.map(e => {
+        const badgePrio = e.prioridade === 'CRITICA' || e.prioridade === 'ALTA' ? 'badge danger' : (e.prioridade === 'MODERADA' ? 'badge warning' : 'badge');
+        let acoes = '—';
+        if (e.status === 'AGUARDANDO_AVALIACAO') acoes = `<button class="btn secondary small" onclick="acaoEmergencia(${e.id}, 'iniciar')">Iniciar</button>`;
+        if (e.status === 'INICIADO') acoes = `<button class="btn primary small" onclick="acaoEmergencia(${e.id}, 'concluir')">Concluir</button>`;
+        return `
+          <tr>
+            <td><span class="${badgePrio}">${e.prioridade}</span></td>
+            <td>${formatarData(e.data)} ${e.horario || ''}</td>
+            <td>${e.paciente ? e.paciente.nome : '—'}</td>
+            <td>${e.profissionalResponsavel ? e.profissionalResponsavel.nome : '—'}</td>
+            <td>${e.motivo || '—'}</td>
+            <td><span class="badge">${e.status}</span></td>
+            <td>${acoes}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function acaoEmergencia(id, acao) {
+      try {
+        await apiFetch(`/emergencias/${id}/${acao}`, { method: 'PUT', body: JSON.stringify({}) });
+        mostrarFeedback('feedback-emergencia', `Emergência #${id} atualizada (${acao}).`);
+        carregarEmergencias(true);
+      } catch (e) {
+        mostrarFeedback('feedback-emergencia', e.message, true);
+      }
+    }
+
+    async function carregarCirurgias() {
+      const lista = await apiFetch('/procedimentos-cirurgicos');
+      const tbody = document.getElementById('tabela-cirurgias');
+      if (!lista.length) {
+        tbody.innerHTML = '<tr><td colspan="7">Nenhum procedimento cirúrgico cadastrado.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = lista.map(p => {
+        let acoes = '';
+        if (p.status === 'AGENDADO') {
+          acoes = `<button class="btn secondary small" onclick="acaoCirurgia(${p.id}, 'iniciar')">Iniciar</button> `
+                + `<button class="btn ghost small" onclick="acaoCirurgia(${p.id}, 'cancelar')">Cancelar</button>`;
+        } else if (p.status === 'EM_ANDAMENTO') {
+          acoes = `<button class="btn primary small" onclick="acaoCirurgia(${p.id}, 'concluir')">Concluir</button>`;
+        } else {
+          acoes = '—';
+        }
+        return `
+          <tr>
+            <td>${formatarData(p.data)} ${p.horario || ''}</td>
+            <td><strong>${p.salaCirurgica || '—'}</strong></td>
+            <td>${p.descricao} (${p.tipoCirurgia || ''})</td>
+            <td>${p.paciente ? p.paciente.nome : '—'}</td>
+            <td>${p.profissionalResponsavel ? p.profissionalResponsavel.nome : '—'}</td>
+            <td><span class="badge">${p.status}</span></td>
+            <td>${acoes}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function acaoCirurgia(id, acao) {
+      try {
+        await apiFetch(`/procedimentos-cirurgicos/${id}/${acao}`, { method: 'PUT', body: JSON.stringify({}) });
+        mostrarFeedback('feedback-cirurgia', `Procedimento #${id} atualizado (${acao}).`);
+        carregarCirurgias();
+      } catch (e) {
+        mostrarFeedback('feedback-cirurgia', e.message, true);
+      }
     }
 
     document.getElementById('form-consulta').addEventListener('submit', async (ev) => {
@@ -155,8 +337,58 @@
       }
     });
 
-    carregarOpcoes();
-    carregarConsultas();
+    document.getElementById('form-emergencia').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      try {
+        const h = document.getElementById('emerg-horario').value;
+        await apiFetch('/emergencias', {
+          method: 'POST',
+          body: JSON.stringify({
+            pacienteId: Number(document.getElementById('emerg-pacienteId').value),
+            profissionalId: Number(document.getElementById('emerg-profissionalId').value),
+            prioridade: document.getElementById('emerg-prioridade').value,
+            motivo: document.getElementById('emerg-motivo').value,
+            data: document.getElementById('emerg-data').value || null,
+            horario: h ? (h.length === 5 ? h + ':00' : h) : null
+          })
+        });
+        ev.target.reset();
+        mostrarFeedback('feedback-emergencia', 'Atendimento de emergência registrado com sucesso.');
+        carregarEmergencias(true);
+      } catch (e) {
+        mostrarFeedback('feedback-emergencia', e.message, true);
+      }
+    });
+
+    document.getElementById('form-cirurgia').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      try {
+        const dt = document.getElementById('cir-dataHora').value;
+        await apiFetch('/procedimentos-cirurgicos', {
+          method: 'POST',
+          body: JSON.stringify({
+            pacienteId: Number(document.getElementById('cir-pacienteId').value),
+            cirurgiaoId: Number(document.getElementById('cir-profissionalId').value),
+            dataHoraPrevista: dt.length === 16 ? dt + ':00' : dt,
+            salaCirurgica: document.getElementById('cir-sala').value,
+            descricao: document.getElementById('cir-descricao').value,
+            tipoCirurgia: document.getElementById('cir-tipo').value,
+            observacoesPreOperatorias: document.getElementById('cir-pre').value || null
+          })
+        });
+        ev.target.reset();
+        mostrarFeedback('feedback-cirurgia', 'Procedimento cirúrgico agendado com sucesso.');
+        carregarCirurgias();
+      } catch (e) {
+        mostrarFeedback('feedback-cirurgia', e.message, true);
+      }
+    });
+
+    carregarOpcoes().then(() => {
+      carregarConsultas();
+      carregarEmergencias(true);
+      carregarCirurgias();
+    });
   </script>
 </body>
 </html>

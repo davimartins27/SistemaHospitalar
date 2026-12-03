@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.function.Predicate;
 
 @Service
 public class InternacaoService {
@@ -38,8 +39,19 @@ public class InternacaoService {
         return internacaoRepository.findAll();
     }
 
+    // Método genérico de filtragem de internações usando Interface Funcional Predicate<Internacao>
+    public List<Internacao> filtrarInternacoes(Predicate<Internacao> criterio) {
+        return internacaoRepository.findAll().stream()
+                .filter(criterio)
+                .toList();
+    }
+
     public List<Internacao> listarAtivas() {
-        return internacaoRepository.findBySituacao(SituacaoInternacao.ATIVA);
+        return filtrarInternacoes(i -> i.getSituacao() == SituacaoInternacao.ATIVA);
+    }
+
+    public List<Internacao> listarHistoricoPorPaciente(Long pacienteId) {
+        return filtrarInternacoes(i -> i.getPaciente().getId().equals(pacienteId));
     }
 
     public Internacao buscar(Long id) {
@@ -57,7 +69,13 @@ public class InternacaoService {
         Quarto quarto = quartoRepository.findById(quartoId)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Quarto não encontrado."));
 
-        // Garante sincronização da ocupação atual antes de validar disponibilidade
+        // Regra Sprint 3: impede internações simultâneas para um mesmo paciente
+        if (internacaoRepository.existsByPaciente_IdAndSituacao(pacienteId, SituacaoInternacao.ATIVA)) {
+            throw new IllegalStateException(
+                    "O paciente " + paciente.getNome() + " já possui uma internação ativa.");
+        }
+
+        // Garante sincronização da ocupação atual antes de validar vagas (lança QuartoSemVagasException)
         long ocupacaoAtiva = internacaoRepository.countByQuarto_IdAndSituacao(quarto.getId(), SituacaoInternacao.ATIVA);
         quarto.setOcupacaoAtual((int) ocupacaoAtiva);
         quarto.atualizarSituacaoPorOcupacao();

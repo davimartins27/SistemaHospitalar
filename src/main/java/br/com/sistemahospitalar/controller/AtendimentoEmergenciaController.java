@@ -2,6 +2,7 @@ package br.com.sistemahospitalar.controller;
 
 import br.com.sistemahospitalar.enums.PrioridadeEmergencia;
 import br.com.sistemahospitalar.enums.StatusEmergencia;
+import br.com.sistemahospitalar.model.Atendimento;
 import br.com.sistemahospitalar.model.AtendimentoEmergencia;
 import br.com.sistemahospitalar.service.AtendimentoEmergenciaService;
 import jakarta.validation.Valid;
@@ -12,7 +13,9 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.Comparator;
 import java.util.List;
+import java.util.function.Predicate;
 
 @RestController
 @RequestMapping("/emergencias")
@@ -25,11 +28,25 @@ public class AtendimentoEmergenciaController {
     }
 
     @GetMapping
-    public List<AtendimentoEmergencia> listar(@RequestParam(required = false) StatusEmergencia status) {
-        if (status != null) {
-            return emergenciaService.listarPorStatus(status);
+    public List<AtendimentoEmergencia> listar(@RequestParam(required = false) StatusEmergencia status,
+                                              @RequestParam(defaultValue = "false") boolean ordenarPorPrioridade) {
+        Predicate<AtendimentoEmergencia> filtro = status != null ? (e -> e.getStatus() == status) : (e -> true);
+
+        if (ordenarPorPrioridade) {
+            Comparator<AtendimentoEmergencia> porPrioridade = Comparator
+                    .comparingInt((AtendimentoEmergencia e) -> e.getPrioridade().getNivelPrioridade())
+                    .reversed()
+                    .thenComparing(Atendimento::getData)
+                    .thenComparing(Atendimento::getHorario);
+            return emergenciaService.filtrarEOrdenarEmergencias(filtro, porPrioridade);
         }
-        return emergenciaService.listar();
+
+        return emergenciaService.filtrarEmergencias(filtro);
+    }
+
+    @GetMapping("/ordenadas-prioridade")
+    public List<AtendimentoEmergencia> listarOrdenadasPorPrioridade() {
+        return emergenciaService.listarOrdenadasPorPrioridade();
     }
 
     @GetMapping("/{id}")

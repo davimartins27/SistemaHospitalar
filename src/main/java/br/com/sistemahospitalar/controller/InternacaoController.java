@@ -1,5 +1,6 @@
 package br.com.sistemahospitalar.controller;
 
+import br.com.sistemahospitalar.enums.SituacaoInternacao;
 import br.com.sistemahospitalar.model.Internacao;
 import br.com.sistemahospitalar.service.InternacaoService;
 import jakarta.validation.Valid;
@@ -10,6 +11,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.function.Predicate;
 
 @RestController
 @RequestMapping("/internacoes")
@@ -22,11 +24,16 @@ public class InternacaoController {
     }
 
     @GetMapping
-    public List<Internacao> listar(@RequestParam(required = false) Boolean ativas) {
+    public List<Internacao> listar(@RequestParam(required = false) Boolean ativas,
+                                   @RequestParam(required = false) Long pacienteId) {
+        Predicate<Internacao> criterio = i -> true;
         if (Boolean.TRUE.equals(ativas)) {
-            return internacaoService.listarAtivas();
+            criterio = criterio.and(i -> i.getSituacao() == SituacaoInternacao.ATIVA);
         }
-        return internacaoService.listar();
+        if (pacienteId != null) {
+            criterio = criterio.and(i -> i.getPaciente().getId().equals(pacienteId));
+        }
+        return internacaoService.filtrarInternacoes(criterio);
     }
 
     @GetMapping("/{id}")

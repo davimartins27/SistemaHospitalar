@@ -20,6 +20,18 @@ public class GlobalExceptionHandler {
                 .body(Map.of("erro", erro.getMessage()));
     }
 
+    @ExceptionHandler({AtendimentoIndisponivelException.class, QuartoSemVagasException.class})
+    public ResponseEntity<Map<String, String>> tratarConflitoDisponibilidade(RuntimeException erro) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of("erro", erro.getMessage()));
+    }
+
+    @ExceptionHandler(ProfissionalIncompativelException.class)
+    public ResponseEntity<Map<String, String>> tratarProfissionalIncompativel(ProfissionalIncompativelException erro) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(Map.of("erro", erro.getMessage()));
+    }
+
     @ExceptionHandler({IllegalArgumentException.class, IllegalStateException.class})
     public ResponseEntity<Map<String, String>> tratarRegraNegocio(RuntimeException erro) {
         return ResponseEntity.badRequest()

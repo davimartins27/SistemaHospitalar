@@ -1,6 +1,7 @@
 package br.com.sistemahospitalar.model;
 
 import br.com.sistemahospitalar.enums.StatusProcedimento;
+import br.com.sistemahospitalar.exception.ProfissionalIncompativelException;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 
@@ -14,6 +15,8 @@ public class ProcedimentoCirurgico extends Atendimento {
     private String descricao;
 
     private String tipoCirurgia;
+
+    private String salaCirurgica;
 
     @Column(length = 2000)
     private String observacoesPreOperatorias;
@@ -32,20 +35,22 @@ public class ProcedimentoCirurgico extends Atendimento {
     public ProcedimentoCirurgico() {
     }
 
-    public ProcedimentoCirurgico(Paciente paciente, Cirurgiao cirurgiao, LocalDateTime dataHoraPrevista,
-                                 String descricao, String tipoCirurgia,
+    public ProcedimentoCirurgico(Paciente paciente, ProfissionalSaude profissionalResponsavel,
+                                 LocalDateTime dataHoraPrevista, String descricao,
+                                 String tipoCirurgia, String salaCirurgica,
                                  String observacoesPreOperatorias, String observacoes) {
         super(dataHoraPrevista != null ? dataHoraPrevista.toLocalDate() : null,
                 dataHoraPrevista != null ? dataHoraPrevista.toLocalTime() : null,
-                paciente, cirurgiao, observacoes);
+                paciente, profissionalResponsavel, observacoes);
         this.dataHoraPrevista = dataHoraPrevista;
         this.descricao = descricao;
         this.tipoCirurgia = tipoCirurgia;
+        this.salaCirurgica = salaCirurgica;
         this.observacoesPreOperatorias = observacoesPreOperatorias;
         this.status = StatusProcedimento.AGENDADO;
     }
 
-    // Regra de negócio: procedimento cirúrgico exige descrição, tipo, data prevista e cirurgião responsável
+    // Regra de negócio: procedimento cirúrgico exige descrição, tipo, sala cirúrgica, data prevista e cirurgião
     @Override
     public void validarCondicoesRealizacao() {
         if (descricao == null || descricao.isBlank()) {
@@ -54,12 +59,26 @@ public class ProcedimentoCirurgico extends Atendimento {
         if (tipoCirurgia == null || tipoCirurgia.isBlank()) {
             throw new IllegalArgumentException("Informe o tipo da cirurgia.");
         }
+        if (salaCirurgica == null || salaCirurgica.isBlank()) {
+            throw new IllegalArgumentException("Informe a sala cirúrgica do procedimento.");
+        }
         if (dataHoraPrevista == null) {
             throw new IllegalArgumentException("Informe a data e hora previstas para o procedimento cirúrgico.");
         }
         if (!(getProfissionalResponsavel() instanceof Cirurgiao)) {
-            throw new IllegalArgumentException("O procedimento cirúrgico deve estar associado a um cirurgião.");
+            throw new ProfissionalIncompativelException(
+                    "O procedimento cirúrgico só pode ser associado a um profissional habilitado (Cirurgião).");
         }
+    }
+
+    @Override
+    public boolean estaAtivo() {
+        return status == StatusProcedimento.AGENDADO || status == StatusProcedimento.EM_ANDAMENTO;
+    }
+
+    @Override
+    public String getSituacaoAtualTexto() {
+        return status != null ? status.name() : "";
     }
 
     public void iniciarProcedimento() {
@@ -128,6 +147,14 @@ public class ProcedimentoCirurgico extends Atendimento {
 
     public void setTipoCirurgia(String tipoCirurgia) {
         this.tipoCirurgia = tipoCirurgia;
+    }
+
+    public String getSalaCirurgica() {
+        return salaCirurgica;
+    }
+
+    public void setSalaCirurgica(String salaCirurgica) {
+        this.salaCirurgica = salaCirurgica;
     }
 
     public String getObservacoesPreOperatorias() {

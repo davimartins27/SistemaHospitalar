@@ -1,6 +1,8 @@
 package br.com.sistemahospitalar;
 
 import br.com.sistemahospitalar.enums.*;
+import br.com.sistemahospitalar.exception.ProfissionalIncompativelException;
+import br.com.sistemahospitalar.exception.QuartoSemVagasException;
 import br.com.sistemahospitalar.model.*;
 import org.junit.jupiter.api.Test;
 
@@ -50,7 +52,7 @@ class RegrasNegocioDomainTest {
     }
 
     @Test
-    void consultaEspecializadaExigeEspecialidadeCompativel() {
+    void consultaEspecializadaExigeEspecialidadeCompativelELancaExcecaoPersonalizada() {
         Paciente paciente = criarPaciente();
         MedicoEspecialista cardiologista = new MedicoEspecialista(
                 "Dra. Ana", "CRM200", "31977770000", "ana@hospital.com", "Cardiologia");
@@ -63,7 +65,18 @@ class RegrasNegocioDomainTest {
         ConsultaEspecializada incompativel = new ConsultaEspecializada(
                 LocalDate.of(2026, 12, 2), LocalTime.of(15, 0), paciente, cardiologista,
                 "Neurologia", "Enxaqueca", null);
-        assertThrows(IllegalArgumentException.class, incompativel::validar);
+        assertThrows(ProfissionalIncompativelException.class, incompativel::validar);
+    }
+
+    @Test
+    void procedimentoCirurgicoComProfissionalNaoCirurgiaoLancaProfissionalIncompativelException() {
+        Paciente paciente = criarPaciente();
+        MedicoClinicoGeral clinico = new MedicoClinicoGeral("Dr. Lucas", "CRM105", "31988880000", "lucas@hospital.com");
+        ProcedimentoCirurgico cirurgiaInvalida = new ProcedimentoCirurgico(
+                paciente, clinico, LocalDateTime.of(2026, 12, 10, 8, 0),
+                "Apendicectomia", "Eletiva", "Sala 01", "Jejum", null);
+
+        assertThrows(ProfissionalIncompativelException.class, cirurgiaInvalida::validar);
     }
 
     @Test
@@ -103,7 +116,7 @@ class RegrasNegocioDomainTest {
                 "Cirurgia Geral", "Especialista em videolaparoscopia");
         ProcedimentoCirurgico cirurgia = new ProcedimentoCirurgico(
                 paciente, cirurgiao, LocalDateTime.of(2026, 12, 10, 8, 0),
-                "Apendicectomia", "Videolaparoscópica", "Jejum de 8h", null);
+                "Apendicectomia", "Videolaparoscópica", "Sala 01", "Jejum de 8h", null);
 
         cirurgia.validar();
         assertEquals(StatusProcedimento.AGENDADO, cirurgia.getStatus());
@@ -120,8 +133,10 @@ class RegrasNegocioDomainTest {
     }
 
     @Test
-    void quartoEInternacaoControlamDisponibilidadeECapacidade() {
-        Paciente paciente = criarPaciente();
+    void quartoLotadoLancaQuartoSemVagasExceptionEAltaLiberaLeito() {
+        Paciente paciente1 = criarPaciente();
+        Paciente paciente2 = new Paciente("João Ferreira", "987.654.321-00",
+                LocalDate.of(1985, 3, 20), "31977770000", "Av. Brasil, 20", "joao@email.com");
         MedicoClinicoGeral clinico = new MedicoClinicoGeral("Dr. Lucas", "CRM104", "31988880000", "lucas@hospital.com");
 
         Quarto utiInvalida = new Quarto(301, 3, 2, TipoQuarto.UTI);
@@ -131,16 +146,24 @@ class RegrasNegocioDomainTest {
         apartamento.validarTipoECapacidade();
         assertTrue(apartamento.verificarDisponibilidade());
 
-        Internacao internacao = new Internacao(
-                paciente, clinico, apartamento, LocalDate.of(2026, 12, 1),
+        Internacao internacao1 = new Internacao(
+                paciente1, clinico, apartamento, LocalDate.of(2026, 12, 1),
                 LocalDate.of(2026, 12, 5), "Observação pós-operatória");
-        internacao.registrar();
+        internacao1.registrar();
 
         assertEquals(SituacaoQuarto.OCUPADO, apartamento.getSituacaoAtual());
         assertFalse(apartamento.verificarDisponibilidade());
 
-        internacao.registrarAlta();
-        assertEquals(SituacaoInternacao.ALTA, internacao.getSituacao());
+        // Tentativa de internar segundo paciente em quarto lotado deve lançar QuartoSemVagasException
+        Internacao internacao2 = new Internacao(
+                paciente2, clinico, apartamento, LocalDate.of(2026, 12, 2),
+                LocalDate.of(2026, 12, 6), "Tentativa em quarto cheio");
+        assertThrows(QuartoSemVagasException.class, internacao2::registrar);
+
+        // Alta libera vaga e atualiza disponibilidade
+        internacao1.registrarAlta();
+        assertEquals(SituacaoInternacao.ALTA, internacao1.getSituacao());
+        assertNotNull(internacao1.getDataEfetivaAlta());
         assertEquals(SituacaoQuarto.DISPONIVEL, apartamento.getSituacaoAtual());
         assertTrue(apartamento.verificarDisponibilidade());
     }

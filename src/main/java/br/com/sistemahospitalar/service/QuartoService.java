@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.function.Predicate;
 
 @Service
 public class QuartoService {
@@ -27,14 +28,26 @@ public class QuartoService {
         return quartoRepository.findAll();
     }
 
-    public List<Quarto> listarDisponiveis() {
+    // Método genérico de filtragem de quartos usando Interface Funcional Predicate<Quarto>
+    public List<Quarto> filtrarQuartos(Predicate<Quarto> criterio) {
         return quartoRepository.findAll().stream()
-                .filter(Quarto::verificarDisponibilidade)
+                .filter(criterio)
                 .toList();
     }
 
+    // Método genérico de contagem de quartos usando Interface Funcional Predicate<Quarto>
+    public long contarQuartos(Predicate<Quarto> criterio) {
+        return quartoRepository.findAll().stream()
+                .filter(criterio)
+                .count();
+    }
+
+    public List<Quarto> listarDisponiveis() {
+        return filtrarQuartos(Quarto::verificarDisponibilidade);
+    }
+
     public List<Quarto> listarPorTipo(TipoQuarto tipoQuarto) {
-        return quartoRepository.findByTipoQuarto(tipoQuarto);
+        return filtrarQuartos(q -> q.getTipoQuarto() == tipoQuarto);
     }
 
     public Quarto buscar(Long id) {

@@ -47,6 +47,12 @@ public abstract class Atendimento {
     // Validação polimórfica: cada modalidade implementa suas próprias condições de realização
     public abstract void validarCondicoesRealizacao();
 
+    // Indica se o atendimento ocupa horário ativo (não concluído/cancelado)
+    public abstract boolean estaAtivo();
+
+    // Retorna a situação/status atual do atendimento em texto padronizado para filtragens
+    public abstract String getSituacaoAtualTexto();
+
     public void validar() {
         if (data == null || horario == null || paciente == null || profissionalResponsavel == null) {
             throw new IllegalArgumentException(

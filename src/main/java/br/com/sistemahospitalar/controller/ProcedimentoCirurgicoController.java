@@ -44,6 +44,7 @@ public class ProcedimentoCirurgicoController {
                 request.dataHoraPrevista(),
                 request.descricao(),
                 request.tipoCirurgia(),
+                request.salaCirurgica(),
                 request.observacoesPreOperatorias(),
                 request.observacoes()
         );
@@ -78,6 +79,7 @@ public class ProcedimentoCirurgicoController {
             @NotNull LocalDateTime dataHoraPrevista,
             @NotBlank String descricao,
             @NotBlank String tipoCirurgia,
+            @NotBlank String salaCirurgica,
             String observacoesPreOperatorias,
             String observacoes
     ) {

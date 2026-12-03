@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.*;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.function.Predicate;
 
 @RestController
 @RequestMapping("/consultas")
@@ -24,17 +25,41 @@ public class ConsultaController {
         this.consultaService = consultaService;
     }
 
+    // Suporta filtragem combinada por situação, profissional responsável e/ou paciente via Predicate
     @GetMapping
-    public List<Consulta> listar(@RequestParam(required = false) SituacaoConsulta situacao) {
+    public List<Consulta> listar(@RequestParam(required = false) SituacaoConsulta situacao,
+                                 @RequestParam(required = false) Long profissionalId,
+                                 @RequestParam(required = false) Long pacienteId) {
+        Predicate<Consulta> criterio = c -> true;
         if (situacao != null) {
-            return consultaService.listarPorSituacao(situacao);
+            criterio = criterio.and(c -> c.getSituacao() == situacao);
         }
-        return consultaService.listar();
+        if (profissionalId != null) {
+            criterio = criterio.and(c -> c.getProfissionalResponsavel().getId().equals(profissionalId));
+        }
+        if (pacienteId != null) {
+            criterio = criterio.and(c -> c.getPaciente().getId().equals(pacienteId));
+        }
+        return consultaService.filtrarConsultas(criterio);
     }
 
+    // Listagem polimórfica de todos os atendimentos com filtros combináveis via Predicate<Atendimento>
     @GetMapping("/atendimentos")
-    public List<Atendimento> listarTodosAtendimentos() {
-        return consultaService.listarTodosAtendimentos();
+    public List<Atendimento> listarTodosAtendimentos(@RequestParam(required = false) Long pacienteId,
+                                                     @RequestParam(required = false) Long profissionalId,
+                                                     @RequestParam(required = false) String situacao) {
+        Predicate<Atendimento> criterio = a -> true;
+        if (pacienteId != null) {
+            criterio = criterio.and(a -> a.getPaciente().getId().equals(pacienteId));
+        }
+        if (profissionalId != null) {
+            criterio = criterio.and(a -> a.getProfissionalResponsavel().getId().equals(profissionalId));
+        }
+        if (situacao != null && !situacao.isBlank()) {
+            String sit = situacao.trim();
+            criterio = criterio.and(a -> a.getSituacaoAtualTexto().equalsIgnoreCase(sit));
+        }
+        return consultaService.filtrarAtendimentos(criterio);
     }
 
     @GetMapping("/{id}")

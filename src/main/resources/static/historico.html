@@ -22,51 +22,56 @@
         <a class="" href="quartos.html"><span>🚪</span> Quartos</a>
         <a class="active" href="historico.html"><span>📋</span> Histórico Médico</a>
       </nav>
-      <div class="sidebar-footer">Programação Modular • Sprint 2</div>
+      <div class="sidebar-footer">Programação Modular • Sprint 3</div>
     </aside>
     <main class="main">
       <header class="topbar">
-        <div><p class="eyebrow">Sistema Hospitalar</p><h1>Histórico Médico</h1><p class="subtitle">Consulta do histórico de consultas, internações e informações relevantes.</p></div>
+        <div><p class="eyebrow">Sistema Hospitalar</p><h1>Histórico Médico</h1><p class="subtitle">Consulta completa dos atendimentos, internações e informações relevantes do paciente.</p></div>
         <div class="user"><div class="avatar">DM</div><div><strong>Davi Martins</strong><small>Administrador</small></div></div>
       </header>
 
       <section class="card">
         <div class="section-title"><h2>Consultar histórico médico</h2><span class="badge">Prontuário</span></div>
         <div class="form-grid">
-          <div class="form-group full"><label>Paciente</label><select id="pacienteId"></select></div>
+          <div class="form-group full"><label>Paciente</label><select id="pacienteId" onchange="consultarHistorico()"></select></div>
         </div>
         <div id="feedback-historico" class="feedback"></div>
         <div class="actions"><button class="btn primary" onclick="consultarHistorico()">Consultar histórico</button></div>
       </section>
 
+      <section class="card" style="margin-top:18px">
+        <div class="section-title"><h2>Todos os atendimentos do paciente</h2><span class="badge">Filtragem por Paciente</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Data</th><th>Horário</th><th>Modalidade</th><th>Profissional</th><th>Situação</th></tr></thead>
+            <tbody id="tabela-historico-atendimentos">
+              <tr><td colspan="5">Selecione um paciente para consultar.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
       <section class="grid two" style="margin-top:18px">
-        <article class="card">
-          <div class="section-title"><h2>Consultas realizadas</h2></div>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>Data</th><th>Profissional</th><th>Motivo</th><th>Situação</th></tr></thead>
-              <tbody id="tabela-historico-consultas">
-                <tr><td colspan="4">Selecione um paciente para consultar.</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </article>
         <article class="card">
           <div class="section-title"><h2>Internações realizadas</h2></div>
           <div class="table-wrap">
-            <table>
-              <thead><tr><th>Entrada</th><th>Alta</th><th>Quarto</th><th>Situação</th></tr></thead>
+            <table style="min-width:460px">
+              <thead><tr><th>Entrada</th><th>Saída</th><th>Quarto</th><th>Situação</th></tr></thead>
               <tbody id="tabela-historico-internacoes">
                 <tr><td colspan="4">Selecione um paciente para consultar.</td></tr>
               </tbody>
             </table>
           </div>
         </article>
-      </section>
-
-      <section class="card" style="margin-top:18px">
-        <div class="section-title"><h2>Informações relevantes</h2></div>
-        <p id="texto-informacoes" class="subtitle" style="margin:0; white-space:pre-line">Selecione um paciente para visualizar as observações do prontuário.</p>
+        <article class="card">
+          <div class="section-title"><h2>Informações relevantes</h2></div>
+          <p id="texto-informacoes" class="subtitle" style="margin:0 0 14px; white-space:pre-line">Selecione um paciente para visualizar as observações do prontuário.</p>
+          <div class="form-group">
+            <label>Adicionar nova observação ao prontuário</label>
+            <input id="nova-info" placeholder="Ex.: Alergia a dipirona">
+          </div>
+          <div class="actions"><button class="btn secondary small" onclick="adicionarInformacao()">Salvar observação</button></div>
+        </article>
       </section>
     </main>
   </div>
@@ -85,19 +90,50 @@
         return;
       }
       try {
-        const hist = await apiFetch(`/pacientes/${id}/historico`);
-        const tbodyConsultas = document.getElementById('tabela-historico-consultas');
-        tbodyConsultas.innerHTML = hist.consultasRealizadas.length
-          ? hist.consultasRealizadas.map(c => `<tr><td>${formatarData(c.data)}</td><td>${c.profissionalResponsavel ? c.profissionalResponsavel.nome : '—'}</td><td>${c.motivo || '—'}</td><td><span class="badge">${c.situacao}</span></td></tr>`).join('')
-          : '<tr><td colspan="4">Nenhuma consulta registrada para este paciente.</td></tr>';
+        const [hist, atendimentos] = await Promise.all([
+          apiFetch(`/pacientes/${id}/historico`),
+          apiFetch(`/consultas/atendimentos?pacienteId=${id}`)
+        ]);
+
+        const tbodyAtend = document.getElementById('tabela-historico-atendimentos');
+        tbodyAtend.innerHTML = atendimentos.length
+          ? atendimentos.map(a => `
+              <tr>
+                <td>${formatarData(a.data)}</td>
+                <td>${a.horario || '—'}</td>
+                <td>${a.modalidade}</td>
+                <td>${a.profissionalResponsavel ? a.profissionalResponsavel.nome : '—'}</td>
+                <td><span class="badge">${a.situacaoAtualTexto || a.situacao || a.status || '—'}</span></td>
+              </tr>
+            `).join('')
+          : '<tr><td colspan="5">Nenhum atendimento registrado para este paciente.</td></tr>';
 
         const tbodyInternacoes = document.getElementById('tabela-historico-internacoes');
         tbodyInternacoes.innerHTML = hist.internacoesRealizadas.length
-          ? hist.internacoesRealizadas.map(i => `<tr><td>${formatarData(i.dataEntrada)}</td><td>${formatarData(i.dataEfetivaAlta)}</td><td>${i.quarto ? i.quarto.numeroIdentificacao : '—'}</td><td><span class="badge">${i.situacao}</span></td></tr>`).join('')
+          ? hist.internacoesRealizadas.map(i => `<tr><td>${formatarData(i.dataEntrada)}</td><td>${formatarData(i.dataEfetivaAlta)}</td><td>Quarto ${i.quarto ? i.quarto.numeroIdentificacao : '—'}</td><td><span class="badge">${i.situacao}</span></td></tr>`).join('')
           : '<tr><td colspan="4">Nenhuma internação registrada para este paciente.</td></tr>';
 
         document.getElementById('texto-informacoes').textContent = hist.informacoesRelevantes || 'Sem informações adicionais registradas no prontuário.';
         mostrarFeedback('feedback-historico', 'Histórico carregado com sucesso.');
+      } catch (e) {
+        mostrarFeedback('feedback-historico', e.message, true);
+      }
+    }
+
+    async function adicionarInformacao() {
+      const id = document.getElementById('pacienteId').value;
+      const texto = document.getElementById('nova-info').value.trim();
+      if (!id || !texto) {
+        mostrarFeedback('feedback-historico', 'Selecione um paciente e digite a observação.', true);
+        return;
+      }
+      try {
+        await apiFetch(`/pacientes/${id}/historico`, {
+          method: 'POST',
+          body: JSON.stringify({ informacao: texto })
+        });
+        document.getElementById('nova-info').value = '';
+        consultarHistorico();
       } catch (e) {
         mostrarFeedback('feedback-historico', e.message, true);
       }

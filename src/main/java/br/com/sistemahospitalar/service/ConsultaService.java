@@ -1,7 +1,7 @@
 package br.com.sistemahospitalar.service;
 
 import br.com.sistemahospitalar.enums.SituacaoConsulta;
-import br.com.sistemahospitalar.enums.StatusProcedimento;
+import br.com.sistemahospitalar.exception.AtendimentoIndisponivelException;
 import br.com.sistemahospitalar.exception.RecursoNaoEncontradoException;
 import br.com.sistemahospitalar.model.*;
 import br.com.sistemahospitalar.repository.*;
@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.function.Predicate;
 
 @Service
 public class ConsultaService {
@@ -19,30 +20,57 @@ public class ConsultaService {
     private final AtendimentoRepository atendimentoRepository;
     private final PacienteRepository pacienteRepository;
     private final ProfissionalRepository profissionalRepository;
-    private final ProcedimentoCirurgicoRepository procedimentoRepository;
 
     public ConsultaService(ConsultaRepository consultaRepository,
                            AtendimentoRepository atendimentoRepository,
                            PacienteRepository pacienteRepository,
-                           ProfissionalRepository profissionalRepository,
-                           ProcedimentoCirurgicoRepository procedimentoRepository) {
+                           ProfissionalRepository profissionalRepository) {
         this.consultaRepository = consultaRepository;
         this.atendimentoRepository = atendimentoRepository;
         this.pacienteRepository = pacienteRepository;
         this.profissionalRepository = profissionalRepository;
-        this.procedimentoRepository = procedimentoRepository;
     }
 
     public List<Consulta> listar() {
         return consultaRepository.findAll();
     }
 
+    // Método genérico de filtragem de consultas usando Interface Funcional Predicate<Consulta>
+    public List<Consulta> filtrarConsultas(Predicate<Consulta> criterio) {
+        return consultaRepository.findAll().stream()
+                .filter(criterio)
+                .toList();
+    }
+
+    // Método genérico de filtragem polimórfica de atendimentos usando Predicate<Atendimento>
+    public List<Atendimento> filtrarAtendimentos(Predicate<Atendimento> criterio) {
+        return atendimentoRepository.findAll().stream()
+                .filter(criterio)
+                .toList();
+    }
+
     public List<Consulta> listarPorSituacao(SituacaoConsulta situacao) {
-        return consultaRepository.findBySituacao(situacao);
+        return filtrarConsultas(c -> c.getSituacao() == situacao);
+    }
+
+    public List<Consulta> listarPorProfissional(Long profissionalId) {
+        return filtrarConsultas(c -> c.getProfissionalResponsavel().getId().equals(profissionalId));
+    }
+
+    public List<Consulta> listarPorPaciente(Long pacienteId) {
+        return filtrarConsultas(c -> c.getPaciente().getId().equals(pacienteId));
     }
 
     public List<Atendimento> listarTodosAtendimentos() {
-        return atendimentoRepository.findAll();
+        return filtrarAtendimentos(a -> true);
+    }
+
+    public List<Atendimento> listarAtendimentosPorPaciente(Long pacienteId) {
+        return filtrarAtendimentos(a -> a.getPaciente().getId().equals(pacienteId));
+    }
+
+    public List<Atendimento> listarAtendimentosPorSituacao(String situacao) {
+        return filtrarAtendimentos(a -> a.getSituacaoAtualTexto().equalsIgnoreCase(situacao.trim()));
     }
 
     public Consulta buscar(Long id) {
@@ -72,9 +100,10 @@ public class ConsultaService {
                     "Modalidade de consulta inválida. Utilize ROTINA ou ESPECIALIZADA.");
         }
 
-        // Aciona a validação polimórfica de Atendimento e ProfissionalSaude
+        // Aciona validação polimórfica (lança ProfissionalIncompativelException se incompatível)
         consulta.validar();
-        verificarConflitoHorario(profissional.getId(), data, horario);
+        // Valida disponibilidade do profissional e conflitos simultâneos de profissional/paciente
+        validarDisponibilidadeAgendamento(paciente.getId(), profissional, data, horario);
 
         return consultaRepository.save(consulta);
     }
@@ -93,25 +122,32 @@ public class ConsultaService {
         return consultaRepository.save(consulta);
     }
 
-    // Impede que o mesmo profissional tenha dois atendimentos ativos no mesmo dia e horário
-    private void verificarConflitoHorario(Long profissionalId, LocalDate data, LocalTime horario) {
-        boolean consultaAtiva = consultaRepository.findAll().stream()
-                .anyMatch(c -> c.getProfissionalResponsavel().getId().equals(profissionalId)
-                        && c.getData().equals(data)
-                        && c.getHorario().equals(horario)
-                        && (c.getSituacao() == SituacaoConsulta.AGENDADA
-                        || c.getSituacao() == SituacaoConsulta.CONFIRMADA
-                        || c.getSituacao() == SituacaoConsulta.EM_ATENDIMENTO));
+    // Regra de negócio Sprint 3: verifica disponibilidade do profissional e conflitos simultâneos
+    public void validarDisponibilidadeAgendamento(Long pacienteId, ProfissionalSaude profissional,
+                                                  LocalDate data, LocalTime horario) {
+        if (!profissional.verificarDisponibilidade()) {
+            throw new AtendimentoIndisponivelException(
+                    "O profissional " + profissional.getNome() + " não está disponível para agendamentos.");
+        }
 
-        boolean cirurgiaAtiva = procedimentoRepository.findAll().stream()
-                .anyMatch(p -> p.getProfissionalResponsavel().getId().equals(profissionalId)
-                        && p.getData().equals(data)
-                        && p.getHorario().equals(horario)
-                        && (p.getStatus() == StatusProcedimento.AGENDADO
-                        || p.getStatus() == StatusProcedimento.EM_ANDAMENTO));
+        Predicate<Atendimento> conflitoProfissional = a -> a.estaAtivo()
+                && a.getProfissionalResponsavel().getId().equals(profissional.getId())
+                && a.getData().equals(data)
+                && a.getHorario().equals(horario);
 
-        if (consultaAtiva || cirurgiaAtiva) {
-            throw new IllegalStateException("O profissional já possui um atendimento ativo nesse dia e horário.");
+        if (!filtrarAtendimentos(conflitoProfissional).isEmpty()) {
+            throw new AtendimentoIndisponivelException(
+                    "O profissional já possui outro atendimento agendado para " + data + " às " + horario + ".");
+        }
+
+        Predicate<Atendimento> conflitoPaciente = a -> a.estaAtivo()
+                && a.getPaciente().getId().equals(pacienteId)
+                && a.getData().equals(data)
+                && a.getHorario().equals(horario);
+
+        if (!filtrarAtendimentos(conflitoPaciente).isEmpty()) {
+            throw new AtendimentoIndisponivelException(
+                    "O paciente já possui outro atendimento simultâneo agendado para " + data + " às " + horario + ".");
         }
     }
 }

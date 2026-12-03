@@ -1,5 +1,6 @@
 package br.com.sistemahospitalar.model;
 
+import br.com.sistemahospitalar.exception.ProfissionalIncompativelException;
 import jakarta.persistence.*;
 
 import java.time.LocalDate;
@@ -26,7 +27,7 @@ public class MedicoClinicoGeral extends ProfissionalSaude {
     @Override
     public void validarAtendimento(Atendimento atendimento) {
         if (!(atendimento instanceof ConsultaRotina) && !(atendimento instanceof AtendimentoEmergencia)) {
-            throw new IllegalArgumentException(
+            throw new ProfissionalIncompativelException(
                     "Médico clínico geral só pode realizar consultas de rotina ou atendimentos de emergência.");
         }
     }

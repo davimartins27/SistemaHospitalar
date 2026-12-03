@@ -8,6 +8,7 @@ import java.util.List;
 
 public interface InternacaoRepository extends JpaRepository<Internacao, Long> {
     long countByQuarto_IdAndSituacao(Long quartoId, SituacaoInternacao situacao);
+    boolean existsByPaciente_IdAndSituacao(Long pacienteId, SituacaoInternacao situacao);
     List<Internacao> findByPaciente_Id(Long pacienteId);
     List<Internacao> findBySituacao(SituacaoInternacao situacao);
 }

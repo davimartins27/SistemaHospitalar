@@ -1,5 +1,6 @@
 package br.com.sistemahospitalar.model;
 
+import br.com.sistemahospitalar.exception.ProfissionalIncompativelException;
 import jakarta.persistence.DiscriminatorValue;
 import jakarta.persistence.Entity;
 
@@ -32,11 +33,11 @@ public class ConsultaEspecializada extends Consulta {
             throw new IllegalArgumentException("Informe o motivo da consulta especializada.");
         }
         if (!(getProfissionalResponsavel() instanceof MedicoEspecialista especialista)) {
-            throw new IllegalArgumentException(
+            throw new ProfissionalIncompativelException(
                     "A consulta especializada deve estar associada a um médico especialista.");
         }
         if (!especialista.atuaNaEspecialidade(especialidade)) {
-            throw new IllegalArgumentException(
+            throw new ProfissionalIncompativelException(
                     "A especialidade do profissional (" + especialista.getEspecialidade()
                             + ") não é compatível com a especialidade solicitada (" + especialidade + ").");
         }

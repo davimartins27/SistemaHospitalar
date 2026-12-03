@@ -22,11 +22,11 @@
         <a class="" href="quartos.html"><span>🚪</span> Quartos</a>
         <a class="" href="historico.html"><span>📋</span> Histórico Médico</a>
       </nav>
-      <div class="sidebar-footer">Programação Modular • Sprint 2</div>
+      <div class="sidebar-footer">Programação Modular • Sprint 3</div>
     </aside>
     <main class="main">
       <header class="topbar">
-        <div><p class="eyebrow">Sistema Hospitalar</p><h1>Internações</h1><p class="subtitle">Controle de entrada, permanência e alta dos pacientes.</p></div>
+        <div><p class="eyebrow">Sistema Hospitalar</p><h1>Internações</h1><p class="subtitle">Controle de entrada, ocupação de leitos, alta e histórico completo das internações.</p></div>
         <div class="user"><div class="avatar">DM</div><div><strong>Davi Martins</strong><small>Administrador</small></div></div>
       </header>
 
@@ -50,12 +50,18 @@
       </section>
 
       <section class="card" style="margin-top:18px">
-        <div class="section-title"><h2>Internações registradas</h2></div>
+        <div class="section-title">
+          <h2>Histórico de internações</h2>
+          <div style="display:flex; gap:8px">
+            <button class="btn primary small" onclick="carregarInternacoes(false)">Todas (Histórico)</button>
+            <button class="btn secondary small" onclick="carregarInternacoes(true)">Apenas ativas</button>
+          </div>
+        </div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Paciente</th><th>Profissional</th><th>Quarto</th><th>Entrada</th><th>Alta prevista</th><th>Status</th><th>Ações</th></tr></thead>
+            <thead><tr><th>Paciente</th><th>Profissional</th><th>Quarto</th><th>Entrada</th><th>Alta prevista</th><th>Data de saída</th><th>Status</th><th>Ações</th></tr></thead>
             <tbody id="tabela-internacoes">
-              <tr><td colspan="7">Nenhuma internação cadastrada ainda.</td></tr>
+              <tr><td colspan="8">Nenhuma internação cadastrada ainda.</td></tr>
             </tbody>
           </table>
         </div>
@@ -75,36 +81,38 @@
       document.getElementById('profissionalId').innerHTML = '<option value="">Selecione o profissional</option>' +
         profissionais.map(p => `<option value="${p.id}">${p.nome}</option>`).join('');
       document.getElementById('quartoId').innerHTML = '<option value="">Selecione o quarto</option>' +
-        quartos.map(q => `<option value="${q.id}">Quarto ${q.numeroIdentificacao} (${q.tipoQuarto} - ${q.situacaoAtual})</option>`).join('');
+        quartos.map(q => `<option value="${q.id}">Quarto ${q.numeroIdentificacao} (${q.tipoQuarto} • ${q.ocupacaoAtual}/${q.capacidadeMaxima} • ${q.situacaoAtual})</option>`).join('');
     }
 
     async function registrarAlta(id) {
       try {
         await apiFetch(`/internacoes/${id}/alta`, { method: 'POST' });
-        mostrarFeedback('feedback-internacao', 'Alta médica registrada com sucesso.');
+        mostrarFeedback('feedback-internacao', 'Alta médica registrada com sucesso! Disponibilidade do quarto atualizada.');
         carregarOpcoes();
-        carregarInternacoes();
+        carregarInternacoes(false);
       } catch (e) {
         mostrarFeedback('feedback-internacao', e.message, true);
       }
     }
 
-    async function carregarInternacoes() {
-      const lista = await apiFetch('/internacoes');
+    async function carregarInternacoes(somenteAtivas = false) {
+      const url = somenteAtivas ? '/internacoes?ativas=true' : '/internacoes';
+      const lista = await apiFetch(url);
       const tbody = document.getElementById('tabela-internacoes');
       if (!lista.length) {
-        tbody.innerHTML = '<tr><td colspan="7">Nenhuma internação cadastrada ainda.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8">Nenhuma internação encontrada.</td></tr>';
         return;
       }
       tbody.innerHTML = lista.map(i => `
         <tr>
           <td>${i.paciente ? i.paciente.nome : '—'}</td>
           <td>${i.profissionalResponsavel ? i.profissionalResponsavel.nome : '—'}</td>
-          <td>${i.quarto ? i.quarto.numeroIdentificacao : '—'}</td>
+          <td>Quarto ${i.quarto ? i.quarto.numeroIdentificacao : '—'} (${i.quarto ? i.quarto.tipoQuarto : ''})</td>
           <td>${formatarData(i.dataEntrada)}</td>
           <td>${formatarData(i.dataPrevistaAlta)}</td>
+          <td>${formatarData(i.dataEfetivaAlta)}</td>
           <td><span class="badge ${i.situacao === 'ATIVA' ? 'warning' : ''}">${i.situacao}</span></td>
-          <td>${i.situacao === 'ATIVA' ? `<button class="btn secondary small" onclick="registrarAlta(${i.id})">Registrar alta</button>` : formatarData(i.dataEfetivaAlta)}</td>
+          <td>${i.situacao === 'ATIVA' ? `<button class="btn primary small" onclick="registrarAlta(${i.id})">Registrar alta</button>` : 'Finalizada'}</td>
         </tr>
       `).join('');
     }
@@ -126,14 +134,14 @@
         ev.target.reset();
         mostrarFeedback('feedback-internacao', 'Internação registrada com sucesso.');
         carregarOpcoes();
-        carregarInternacoes();
+        carregarInternacoes(false);
       } catch (e) {
         mostrarFeedback('feedback-internacao', e.message, true);
       }
     });
 
     carregarOpcoes();
-    carregarInternacoes();
+    carregarInternacoes(false);
   </script>
 </body>
 </html>

@@ -1,5 +1,6 @@
 package br.com.sistemahospitalar.model;
 
+import br.com.sistemahospitalar.exception.ProfissionalIncompativelException;
 import jakarta.persistence.*;
 
 import java.time.LocalDate;
@@ -34,7 +35,7 @@ public class Cirurgiao extends ProfissionalSaude {
     @Override
     public void validarAtendimento(Atendimento atendimento) {
         if (!(atendimento instanceof ProcedimentoCirurgico)) {
-            throw new IllegalArgumentException("Cirurgião deve estar associado a um procedimento cirúrgico.");
+            throw new ProfissionalIncompativelException("Cirurgião deve estar associado a um procedimento cirúrgico.");
         }
     }
 

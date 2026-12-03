@@ -1,5 +1,6 @@
 package br.com.sistemahospitalar.model;
 
+import br.com.sistemahospitalar.exception.ProfissionalIncompativelException;
 import jakarta.persistence.DiscriminatorValue;
 import jakarta.persistence.Entity;
 
@@ -25,7 +26,7 @@ public class ConsultaRotina extends Consulta {
             throw new IllegalArgumentException("Informe o motivo da consulta de rotina.");
         }
         if (!(getProfissionalResponsavel() instanceof MedicoClinicoGeral)) {
-            throw new IllegalArgumentException(
+            throw new ProfissionalIncompativelException(
                     "A consulta de rotina deve ser realizada por um médico clínico geral.");
         }
     }

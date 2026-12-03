@@ -22,11 +22,11 @@
         <a class="" href="quartos.html"><span>🚪</span> Quartos</a>
         <a class="" href="historico.html"><span>📋</span> Histórico Médico</a>
       </nav>
-      <div class="sidebar-footer">Programação Modular • Sprint 2</div>
+      <div class="sidebar-footer">Programação Modular • Sprint 3</div>
     </aside>
     <main class="main">
       <header class="topbar">
-        <div><p class="eyebrow">Sistema Hospitalar</p><h1>Dashboard</h1><p class="subtitle">Visão geral dos atendimentos e recursos do hospital.</p></div>
+        <div><p class="eyebrow">Sistema Hospitalar</p><h1>Dashboard & Indicadores</h1><p class="subtitle">Visão geral dos atendimentos, recursos e indicadores gerenciais.</p></div>
         <div class="user"><div class="avatar">DM</div><div><strong>Davi Martins</strong><small>Administrador</small></div></div>
       </header>
 
@@ -37,25 +37,56 @@
         <article class="card stat"><div><span>Quartos disponíveis</span><strong id="kpi-quartos">0</strong></div><div class="icon">🚪</div></article>
       </section>
 
+      <section class="card" style="margin-top:18px">
+        <div class="section-title">
+          <h2>Indicador: Consultas realizadas por período</h2>
+          <span class="badge">Interfaces Funcionais</span>
+        </div>
+        <div class="form-grid">
+          <div class="form-group"><label>Data início</label><input id="periodo-inicio" type="date"></div>
+          <div class="form-group"><label>Data fim</label><input id="periodo-fim" type="date"></div>
+        </div>
+        <div id="feedback-indicadores" class="feedback"></div>
+        <div class="actions">
+          <button class="btn secondary" onclick="limparPeriodo()">Limpar período</button>
+          <button class="btn primary" onclick="carregarIndicadorPeriodo()">Consultar período</button>
+        </div>
+        <div class="kpi-list" style="margin-top:12px">
+          <div class="kpi-row"><span>Consultas realizadas (concluídas) no período</span><strong id="ind-consultas-realizadas">0</strong></div>
+          <div class="kpi-row"><span>Total de consultas agendadas/registradas no período</span><strong id="ind-consultas-total">0</strong></div>
+        </div>
+      </section>
+
       <section class="grid two" style="margin-top:18px">
+        <article class="card">
+          <div class="section-title"><h2>Atendimentos por modalidade</h2><span class="badge">Indicador</span></div>
+          <div id="lista-modalidades" class="kpi-list"></div>
+        </article>
+        <article class="card">
+          <div class="section-title"><h2>Quartos disponíveis e ocupados</h2><span class="badge">Indicador</span></div>
+          <div class="kpi-list">
+            <div class="kpi-row"><span>Quartos disponíveis</span><strong id="ind-quartos-disp">0</strong></div>
+            <div class="kpi-row"><span>Quartos ocupados</span><strong id="ind-quartos-ocup">0</strong></div>
+            <div class="kpi-row"><span>Quartos em manutenção</span><strong id="ind-quartos-manut">0</strong></div>
+            <div class="kpi-row"><span>Total de quartos</span><strong id="ind-quartos-total">0</strong></div>
+          </div>
+        </article>
+      </section>
+
+      <section class="grid two" style="margin-top:18px">
+        <article class="card">
+          <div class="section-title"><h2>Atendimentos por profissional</h2><span class="badge">Indicador</span></div>
+          <div id="lista-por-profissional" class="kpi-list"></div>
+        </article>
         <article class="card">
           <div class="section-title"><h2>Próximas consultas</h2><span class="badge">Agenda</span></div>
           <div class="table-wrap">
-            <table>
+            <table style="min-width:480px">
               <thead><tr><th>Data</th><th>Horário</th><th>Paciente</th><th>Profissional</th><th>Situação</th></tr></thead>
               <tbody id="tabela-proximas-consultas">
                 <tr><td colspan="5">Nenhuma consulta cadastrada ainda.</td></tr>
               </tbody>
             </table>
-          </div>
-        </article>
-        <article class="card">
-          <div class="section-title"><h2>Resumo hospitalar</h2></div>
-          <div class="kpi-list">
-            <div class="kpi-row"><span>Profissionais cadastrados</span><strong id="kpi-profissionais">0</strong></div>
-            <div class="kpi-row"><span>Quartos ocupados</span><strong id="kpi-quartos-ocupados">0</strong></div>
-            <div class="kpi-row"><span>Emergências em aberto</span><strong id="kpi-emergencias">0</strong></div>
-            <div class="kpi-row"><span>Cirurgias cadastradas</span><strong id="kpi-cirurgias">0</strong></div>
           </div>
         </article>
       </section>
@@ -64,34 +95,74 @@
         <div class="section-title"><h2>API REST e Console H2</h2></div>
         <div class="doc-links">
           <a class="doc-link" href="/h2-console" target="_blank"><strong>🗄️ Console H2 (Banco em Memória)</strong><span>URL JDBC: jdbc:h2:mem:sistema_hospitalar • Usuário: sa</span></a>
-          <a class="doc-link" href="/pacientes" target="_blank"><strong>⚙️ Endpoint /pacientes</strong><span>Visualizar dados JSON direto da API Spring Boot.</span></a>
+          <a class="doc-link" href="/indicadores/resumo" target="_blank"><strong>📊 Endpoint /indicadores/resumo</strong><span>Visualizar os indicadores gerenciais em JSON direto da API.</span></a>
         </div>
-        <p class="notice" style="margin:14px 0 0">As telas originais da Sprint 1 estão integradas diretamente à API REST em Spring Boot com banco em memória H2.</p>
       </section>
     </main>
   </div>
   <script src="js/app.js"></script>
   <script>
+    const nomesModalidades = {
+      ConsultaRotina: 'Consulta de Rotina',
+      ConsultaEspecializada: 'Consulta Especializada',
+      AtendimentoEmergencia: 'Atendimento de Emergência',
+      ProcedimentoCirurgico: 'Procedimento Cirúrgico'
+    };
+
+    async function carregarIndicadorPeriodo() {
+      const inicio = document.getElementById('periodo-inicio').value;
+      const fim = document.getElementById('periodo-fim').value;
+      const params = new URLSearchParams();
+      if (inicio) params.append('inicio', inicio);
+      if (fim) params.append('fim', fim);
+      try {
+        const dados = await apiFetch('/indicadores/consultas-periodo' + (params.toString() ? '?' + params : ''));
+        document.getElementById('ind-consultas-realizadas').textContent = dados.quantidadeConsultasRealizadas;
+        document.getElementById('ind-consultas-total').textContent = dados.totalConsultasNoPeriodo;
+        document.getElementById('feedback-indicadores').style.display = 'none';
+      } catch (e) {
+        mostrarFeedback('feedback-indicadores', e.message, true);
+      }
+    }
+
+    function limparPeriodo() {
+      document.getElementById('periodo-inicio').value = '';
+      document.getElementById('periodo-fim').value = '';
+      carregarIndicadorPeriodo();
+    }
+
     async function carregarDashboard() {
       try {
-        const [pacientes, profissionais, consultas, internacoes, quartos, emergencias, cirurgias] = await Promise.all([
+        const [pacientes, consultas, internacoes, resumo] = await Promise.all([
           apiFetch('/pacientes'),
-          apiFetch('/profissionais'),
           apiFetch('/consultas'),
-          apiFetch('/internacoes'),
-          apiFetch('/quartos'),
-          apiFetch('/emergencias'),
-          apiFetch('/procedimentos-cirurgicos')
+          apiFetch('/internacoes?ativas=true'),
+          apiFetch('/indicadores/resumo')
         ]);
 
         document.getElementById('kpi-pacientes').textContent = pacientes.length;
         document.getElementById('kpi-consultas').textContent = consultas.length;
-        document.getElementById('kpi-internacoes').textContent = internacoes.filter(i => i.situacao === 'ATIVA').length;
-        document.getElementById('kpi-quartos').textContent = quartos.filter(q => q.situacaoAtual === 'DISPONIVEL').length;
-        document.getElementById('kpi-profissionais').textContent = profissionais.length;
-        document.getElementById('kpi-quartos-ocupados').textContent = quartos.filter(q => q.situacaoAtual === 'OCUPADO').length;
-        document.getElementById('kpi-emergencias').textContent = emergencias.filter(e => e.status !== 'CONCLUIDO').length;
-        document.getElementById('kpi-cirurgias').textContent = cirurgias.length;
+        document.getElementById('kpi-internacoes').textContent = internacoes.length;
+        document.getElementById('kpi-quartos').textContent = resumo.quartos.disponiveis;
+
+        document.getElementById('ind-consultas-realizadas').textContent = resumo.consultasNoPeriodo.quantidadeConsultasRealizadas;
+        document.getElementById('ind-consultas-total').textContent = resumo.consultasNoPeriodo.totalConsultasNoPeriodo;
+
+        document.getElementById('ind-quartos-disp').textContent = resumo.quartos.disponiveis;
+        document.getElementById('ind-quartos-ocup').textContent = resumo.quartos.ocupados;
+        document.getElementById('ind-quartos-manut').textContent = resumo.quartos.manutencao;
+        document.getElementById('ind-quartos-total').textContent = resumo.quartos.total;
+
+        const modEl = document.getElementById('lista-modalidades');
+        modEl.innerHTML = Object.entries(resumo.atendimentosPorModalidade).map(([k, v]) =>
+          `<div class="kpi-row"><span>${nomesModalidades[k] || k}</span><strong>${v}</strong></div>`
+        ).join('');
+
+        const profEl = document.getElementById('lista-por-profissional');
+        const entriesProf = Object.entries(resumo.atendimentosPorProfissional);
+        profEl.innerHTML = entriesProf.length
+          ? entriesProf.map(([nome, qtd]) => `<div class="kpi-row"><span>${nome}</span><strong>${qtd}</strong></div>`).join('')
+          : '<div class="kpi-row"><span>Nenhum atendimento registrado</span><strong>0</strong></div>';
 
         const tbody = document.getElementById('tabela-proximas-consultas');
         if (!consultas.length) {
@@ -111,6 +182,7 @@
         console.error(e);
       }
     }
+
     carregarDashboard();
   </script>
 </body>
